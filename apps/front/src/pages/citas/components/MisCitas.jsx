@@ -1,61 +1,63 @@
-import React, { useState } from "react";
-import { toast } from "react-toastify";
-import api from "../../../servicios/api";
-import "./MisCitas.css";
+import React, { useState } from 'react'
+import { toast } from 'react-toastify'
+import api from '../../../servicios/api'
+import Button from '../../../components/ui/Button'
+import Badge from '../../../components/ui/Badge'
+import './MisCitas.css'
 
 const MisCitas = ({ citas, onCancelar, onRefrescar }) => {
-  const [cancelando, setCancelando] = useState(null);
+  const [cancelando, setCancelando] = useState(null)
 
   const handleCancelar = async (citaId) => {
-    setCancelando(citaId);
+    setCancelando(citaId)
     try {
-      await api.post("/api/cita/cancelarCita", { citaId });
-      toast.success("Cita cancelada con éxito");
-      onRefrescar();
+      await api.post('/api/cita/cancelarCita', { citaId })
+      toast.success('Cita cancelada con éxito')
+      onRefrescar()
     } catch (err) {
-      console.error("Error cancelando cita:", err);
-      const msg = err.response?.data?.error || "No se pudo cancelar la cita";
-      toast.error(msg);
+      console.error('Error cancelando cita:', err)
+      const msg = err.response?.data?.error || 'No se pudo cancelar la cita'
+      toast.error(msg)
     } finally {
-      setCancelando(null);
+      setCancelando(null)
     }
-  };
+  }
 
   const formatearFechaLima = (fechaUTC) => {
-    if (!fechaUTC) return "";
-    const d = new Date(fechaUTC);
-    return d.toLocaleString("es-PE", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
+    if (!fechaUTC) return ''
+    const d = new Date(fechaUTC)
+    return d.toLocaleString('es-PE', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
       hour12: false,
-      timeZone: "America/Lima",
-    });
-  };
+      timeZone: 'America/Lima',
+    })
+  }
 
-  const estadoClass = (estado) => {
+  const estadoVariant = (estado) => {
     switch (estado) {
-      case "Pendiente": return "estado-pendiente";
-      case "Aprobada": return "estado-aprobada";
-      case "Realizada": return "estado-realizada";
-      case "Cancelada": return "estado-cancelada";
-      default: return "";
+      case 'Pendiente': return 'warning'
+      case 'Aprobada': return 'info'
+      case 'Realizada': return 'success'
+      case 'Cancelada': return 'danger'
+      default: return 'default'
     }
-  };
+  }
 
   const puedeCancelar = (estado) => {
-    return estado === "Pendiente" || estado === "Aprobada";
-  };
+    return estado === 'Pendiente' || estado === 'Aprobada'
+  }
 
   if (!citas || !citas.length) {
     return (
       <div className="mis-citas-vacio">
-        <span className="icon">📋</span>
-        <p>No tienes citas registradas</p>
+        <span className="mis-citas-vacio-icon">📋</span>
+        <p className="mis-citas-vacio-text">No tienes citas registradas</p>
       </div>
-    );
+    )
   }
 
   return (
@@ -63,7 +65,7 @@ const MisCitas = ({ citas, onCancelar, onRefrescar }) => {
       <div className="mis-citas-header">
         <h3 className="mis-citas-title">Mis citas ({citas.length})</h3>
       </div>
-      <div className="mis-citas-tabla-wrapper">
+      <div className="mis-citas-table">
         <table className="mis-citas-tabla">
           <thead>
             <tr>
@@ -72,32 +74,40 @@ const MisCitas = ({ citas, onCancelar, onRefrescar }) => {
               <th>Fecha de atención</th>
               <th>Estado</th>
               <th>Descripción</th>
-              <th>Acciones</th>
+              <th className="mis-citas-th-actions">Acciones</th>
             </tr>
           </thead>
           <tbody>
             {citas.map((c) => (
-              <tr key={c._id}>
-                <td>{c.asesor?.nombre || "—"}</td>
-                <td>{c.tipoCita?.type || "—"}</td>
-                <td>{formatearFechaLima(c.fechaCita)}</td>
-                <td>
-                  <span className={`mis-citas-estado ${estadoClass(c.estado)}`}>
-                    {c.estado}
-                  </span>
+              <tr key={c._id} className="mis-citas-row">
+                <td className="mis-citas-td">
+                  {c.asesor?.nombre || '—'}
                 </td>
-                <td className="mis-citas-descripcion">{c.descripcion || "—"}</td>
-                <td>
+                <td className="mis-citas-td">
+                  {c.tipoCita?.type || '—'}
+                </td>
+                <td className="mis-citas-td">
+                  {formatearFechaLima(c.fechaCita)}
+                </td>
+                <td className="mis-citas-td">
+                  <Badge variant={estadoVariant(c.estado)}>
+                    {c.estado}
+                  </Badge>
+                </td>
+                <td className="mis-citas-td mis-citas-td-desc">
+                  {c.descripcion || '—'}
+                </td>
+                <td className="mis-citas-td-actions">
                   {puedeCancelar(c.estado) && (
-                    <button
-                      type="button"
-                      className="mis-citas-btn-cancelar"
+                    <Button
+                      variant="danger"
+                      size="sm"
                       onClick={() => handleCancelar(c._id)}
                       disabled={cancelando === c._id}
-                      aria-label={`Cancelar cita ${c._id}`}
+                      className="mis-citas-btn-cancelar"
                     >
-                      {cancelando === c._id ? "Cancelando..." : "Cancelar"}
-                    </button>
+                      {cancelando === c._id ? 'Cancelando...' : 'Cancelar'}
+                    </Button>
                   )}
                 </td>
               </tr>
@@ -106,7 +116,7 @@ const MisCitas = ({ citas, onCancelar, onRefrescar }) => {
         </table>
       </div>
     </div>
-  );
-};
+  )
+}
 
-export default MisCitas;
+export default MisCitas

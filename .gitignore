@@ -25,3 +25,13 @@ Thumbs.db
 # --- Logs ---
 *.log
 npm-debug.log*
+
+# --- Artefactos locales de herramientas / archivos sueltos con secretos ---
+.playwright-mcp/
+**/.playwright-mcp/
+apps/front/test-results/
+resumen-final-gemini.txt
+
+# --- Config local de OpenCode (rutas absolutas de esta PC, no del equipo) ---
+opencode.jsonc
+.opencode/

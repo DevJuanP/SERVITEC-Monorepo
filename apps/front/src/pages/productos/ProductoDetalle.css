@@ -1,0 +1,281 @@
+/* ============================================================
+   SERVITEC — Detalle de producto
+   ============================================================ */
+
+.producto-detalle-page {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) var(--space-10);
+}
+
+/* ---------- Migas ---------- */
+.producto-detalle-breadcrumb {
+  margin-bottom: var(--space-6);
+}
+
+.producto-detalle-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.producto-detalle-breadcrumb__link {
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.producto-detalle-breadcrumb__link:hover {
+  color: var(--color-primary);
+}
+
+.producto-detalle-breadcrumb__actual {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+/* ---------- Layout ---------- */
+.producto-detalle-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-10);
+  align-items: start;
+}
+
+.producto-detalle-imagen {
+  position: sticky;
+  top: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background-color: #ffffff;
+}
+
+.producto-detalle-imagen__foto {
+  width: 100%;
+  max-height: 430px;
+  object-fit: contain;
+}
+
+/* ---------- Información ---------- */
+.producto-detalle-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.producto-detalle-categorias {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.producto-detalle-titulo {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
+}
+
+.producto-detalle-precio {
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  line-height: 1.1;
+}
+
+.producto-detalle-precio-nota {
+  margin: calc(var(--space-1) * -1) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.producto-detalle-stock {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.producto-detalle-stock.es-disponible {
+  background-color: var(--color-success-light);
+  color: #065f46;
+}
+
+.producto-detalle-stock.es-agotado {
+  background-color: var(--color-danger-light);
+  color: #991b1b;
+}
+
+/* ---------- Características ---------- */
+.producto-detalle-descripcion {
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.producto-detalle-descripcion h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.producto-detalle-descripcion ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.producto-detalle-descripcion li {
+  position: relative;
+  padding-left: var(--space-5);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.producto-detalle-descripcion li::before {
+  content: '';
+  position: absolute;
+  top: 0.55em;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+}
+
+/* ---------- Acciones ---------- */
+.producto-detalle-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.producto-detalle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3) var(--space-6);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+  color: #ffffff;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.producto-detalle-btn:hover {
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.producto-detalle-btn--secundario {
+  background-color: transparent;
+  color: var(--color-primary);
+}
+
+.producto-detalle-btn--secundario:hover {
+  background-color: rgba(0, 119, 182, 0.08);
+  color: var(--color-primary-hover);
+}
+
+/* ---------- Estados ---------- */
+.producto-detalle-cargando,
+.producto-detalle-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-4);
+  text-align: center;
+}
+
+.producto-detalle-spinner {
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: producto-detalle-giro 0.8s linear infinite;
+}
+
+@keyframes producto-detalle-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.producto-detalle-error__icono {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.producto-detalle-error__titulo {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.producto-detalle-error__texto {
+  margin: 0 0 var(--space-3);
+  max-width: 420px;
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .producto-detalle-container {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+
+  .producto-detalle-imagen {
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .producto-detalle-page {
+    padding: var(--space-4) var(--space-4) var(--space-8);
+  }
+
+  .producto-detalle-acciones {
+    flex-direction: column;
+  }
+
+  .producto-detalle-btn {
+    width: 100%;
+  }
+}

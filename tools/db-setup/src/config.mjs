@@ -91,6 +91,9 @@ export function loadConfig({ skipRequired = false, requiresSuperuser = true } = 
       `http://localhost:${pick("FRONT_PORT", DEFAULTS.FRONT_PORT)},http://localhost:${pick("ADMIN_PORT", DEFAULTS.ADMIN_PORT)}`,
     ),
     flywayLocations: pick("SPRING_FLYWAY_LOCATIONS", DEFAULTS.SPRING_FLYWAY_LOCATIONS),
+    chatProvider: pick("CHAT_PROVIDER", "gemini"),
+    geminiApiKey: pick("GEMINI_API_KEY"),
+    geminiModel: pick("GEMINI_MODEL", "gemini-3.5-flash-lite"),
   };
 
   if (skipRequired) return config;

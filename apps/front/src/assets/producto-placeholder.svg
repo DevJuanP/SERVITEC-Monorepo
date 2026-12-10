@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+  <rect width="400" height="300" fill="#f1f5f9" />
+  <circle cx="200" cy="120" r="60" fill="#cbd5e1" />
+  <rect x="160" y="190" width="80" height="40" rx="4" fill="#cbd5e1" />
+  <text x="200" y="240" font-family="system-ui, sans-serif" font-size="14" fill="#94a3b8" text-anchor="middle">Sin imagen</text>
+</svg>

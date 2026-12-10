@@ -17,8 +17,11 @@
     <name>servitec-api</name>
     <description>API REST de SERVITEC (Spring Boot)</description>
 
+
     <properties>
-        <java.version>21</java.version>
+        <java.version>17</java.version>
+        <jjwt.version>0.12.7</jjwt.version>
+        <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
     </properties>
 
     <dependencies>

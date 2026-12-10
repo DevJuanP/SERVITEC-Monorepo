@@ -17,6 +17,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -46,6 +47,10 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
+                .headers(headers -> headers
+                    .frameOptions(frameOptions -> frameOptions.sameOrigin())
+                    .cacheControl(cacheControl -> cacheControl.disable())
+                )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/productos", "/api/categorias", "/api/cita/tipoCita").permitAll()
@@ -62,6 +67,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/cita/disponibilidad", "/api/cita/disponibilidadSemana").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/notificaciones").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/notificaciones/leer").authenticated()
+                        // El chat exige un rol conocido; el filtrado de datos se hace en ChatService.
+                        .requestMatchers("/api/chat/**").hasAnyRole("ADMIN", "ASESOR", "CLIENTE")
                         .requestMatchers(HttpMethod.POST, "/api/cita/agregarCita").hasRole("CLIENTE")
                         .requestMatchers(HttpMethod.POST, "/api/cita/aprobarCita", "/api/cita/completarCita").hasAnyRole("ADMIN", "ASESOR")
                         .requestMatchers(HttpMethod.POST, "/api/cita/cancelarCita").authenticated()
@@ -79,7 +86,7 @@ public class SecurityConfig {
     @Bean
     public JwtDecoder jwtDecoder(AppProperties properties) {
         SecretKey key = new SecretKeySpec(
-                properties.security().jwtSecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+                properties.security().secretoEfectivo().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         return NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
     }
 

@@ -9,6 +9,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    resolve: {
+      alias: {
+        '@': '/src',
+      },
+    },
     server: {
       port: Number(env.VITE_PORT ?? 5173),
       // Si el puerto está ocupado, fallar en vez de saltar a otro que no esté en CORS.

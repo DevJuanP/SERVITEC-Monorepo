@@ -5,6 +5,7 @@ import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 import { AuthProvider } from './auth/AuthContext'
 import App from './App.jsx'
+import './styles/tokens.css'
 import './index.css'
 
 createRoot(document.getElementById('root')).render(

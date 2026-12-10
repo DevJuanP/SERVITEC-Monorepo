@@ -1,20 +1,107 @@
-.mapSITE{
-    width: 1200px;
-    margin: 0 auto;
-    display: flex;  
-    justify-content: center;
-    align-items: center;
+/* ============================================================
+   SERVITEC — Página de Mapa de sitio rediseñada
+   ============================================================ */
 
+.mapSite-page {
+  background-color: #ffffff;
 }
-.mapasite{
-    background-color: burlywood;
-    width: 300px;
-    align-items: center;
-    font-size:larger;
+
+/* ---------- Navegación ---------- */
+.mapSite-navegacion {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 64px var(--space-4) var(--space-10);
+  font-family: var(--font-family);
 }
-.mapasite ul li a{
-    text-decoration: none;
-    color: black;
-    font-family:Arial, Helvetica, sans-serif;
-    font-size: small;
+
+.mapSite-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.mapSite-lista > .mapSite-item {
+  padding: var(--space-5);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 20px;
+  background-color: #ffffff;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+}
+
+.mapSite-item {
+  margin: 0;
+}
+
+.mapSite-enlace {
+  display: block;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  transition:
+    background-color var(--transition-base),
+    color var(--transition-base);
+  font-size: var(--font-size-base);
+}
+
+.mapSite-enlace:hover {
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.mapSite-enlace--principal {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  background-color: #f8fafc;
+}
+
+.mapSite-enlace--principal:hover {
+  color: var(--color-primary);
+  background-color: var(--color-primary-light);
+}
+
+.mapSite-enlace--con-hijos {
+  padding-right: var(--space-8);
+}
+
+.mapSite-enlace--terciario {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.mapSite-enlace--terciario:hover {
+  color: var(--color-primary);
+}
+
+.mapSite-subnivel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  list-style: none;
+  padding: 0 var(--space-4);
+  margin: var(--space-2) 0 var(--space-2) var(--space-3);
+  border-left: var(--border-width) solid var(--color-border);
+}
+
+.mapSite-subnivel .mapSite-subnivel {
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.mapSite-subnivel .mapSite-item {
+  margin-bottom: var(--space-1);
+}
+
+.mapSite-subnivel .mapSite-enlace {
+  padding-left: var(--space-2);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .mapSite-navegacion {
+    padding: 52px var(--space-4) var(--space-8);
+  }
 }

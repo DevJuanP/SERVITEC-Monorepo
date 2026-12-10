@@ -89,6 +89,9 @@ function backendEntries(config, jwtSecret) {
     ["SERVER_PORT", config.apiPort],
     ["CORS_ALLOWED_ORIGINS", config.corsAllowedOrigins],
     ["SPRING_FLYWAY_LOCATIONS", config.flywayLocations],
+    ["CHAT_PROVIDER", config.chatProvider],
+    ["GEMINI_API_KEY", config.geminiApiKey],
+    ["GEMINI_MODEL", config.geminiModel],
   ];
 }
 

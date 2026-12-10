@@ -1,0 +1,79 @@
+/* ============================================================
+   SERVITEC — Input (componente base)
+   ============================================================ */
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.input__label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.input__required {
+  color: var(--color-danger);
+}
+
+.input__field,
+.input__field--select,
+.input__field--textarea {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.input__field::placeholder,
+.input__field--textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+.input__field:focus,
+.input__field--select:focus,
+.input__field--textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.input__field--error,
+.input__field--select--error,
+.input__field--textarea--error {
+  border-color: var(--color-danger);
+}
+
+.input__field--error:focus,
+.input__field--select--error:focus,
+.input__field--textarea--error:focus {
+  box-shadow: 0 0 0 3px var(--color-danger-light);
+}
+
+.input__field--success,
+.input__field--select--success,
+.input__field--textarea--success {
+  border-color: var(--color-success);
+}
+
+.input__field--success:focus,
+.input__field--select--success:focus,
+.input__field--textarea--success:focus {
+  box-shadow: 0 0 0 3px var(--color-success-light);
+}
+
+.input__error {
+  font-size: var(--font-size-sm);
+  color: var(--color-danger);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}

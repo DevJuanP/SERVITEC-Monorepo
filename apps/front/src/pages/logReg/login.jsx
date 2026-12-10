@@ -1,113 +1,123 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import api from "../../servicios/api";
-import "./loginRegister.css";
+import React, { useState } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
+import api from '../../servicios/api'
+import Card from '../../components/ui/Card'
+import Button from '../../components/ui/Button'
+import Input from '../../components/ui/Input'
+import './loginRegister.css'
 
-function Login() {
-  const navigate = useNavigate();
-  const [datos, setDatos] = useState({
-    correo: "",
-    password: "",
-  });
+export default function Login() {
+  const navigate = useNavigate()
+  const [datos, setDatos] = useState({ correo: '', password: '' })
+  const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState('')
 
   const handleChange = (e) => {
-    setDatos({
-      ...datos,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleRegister = () => {
-    navigate("/register");
-  };
-
-  const iniciarSesion = async (corr, pass) => {
-    const result = await api.post("/api/auth/login", {
-      correo: corr,
-      password: pass,
-    });
-
-    return result.data;
-  };
+    setDatos({ ...datos, [e.target.name]: e.target.value })
+    if (error) setError('')
+  }
 
   const handleLoginClick = async (e) => {
-    e.preventDefault();
+    e.preventDefault()
+    setCargando(true)
+    setError('')
+
     try {
-      const responseApi = await iniciarSesion(datos.correo, datos.password);
+      const { data } = await api.post('/api/auth/login', {
+        correo: datos.correo.trim(),
+        password: datos.password,
+      })
 
-      if (responseApi.token) {
-        localStorage.setItem("token", responseApi.token);
+      if (!data?.token) {
+        setError(data?.mensaje || 'No se pudo iniciar sesión')
+        return
       }
 
-      if (responseApi.usuario?.nombre) {
-        localStorage.setItem("nombreUsuario", responseApi.usuario.nombre);
+      localStorage.setItem('token', data.token)
+      if (data.usuario?.nombre) {
+        localStorage.setItem('nombreUsuario', data.usuario.nombre)
+      }
+      if (data.usuario?.rol) {
+        localStorage.setItem('rolUsuario', data.usuario.rol)
       }
 
-      if (responseApi.usuario?.rol) {
-        localStorage.setItem("rolUsuario", responseApi.usuario.rol);
-      }
-
-      if (responseApi.token || responseApi.mensaje === "Login exitoso" ) {
-        alert(responseApi.mensaje || "Login exitoso");
-        setDatos({
-          correo: "",
-          password: "",
-        });
-        navigate("/");
+      setDatos({ correo: '', password: '' })
+      navigate('/')
+      window.location.reload()
+    } catch (err) {
+      const status = err.response?.status
+      if (status === 401) {
+        setError('Correo o contraseña incorrectos.')
+      } else if (status === 403) {
+        setError('Tu cuenta está inactiva. Contacta al administrador.')
       } else {
-        alert(responseApi.error || "No se pudo iniciar sesión");
+        setError(
+          err.response?.data?.error ||
+            'No se pudo iniciar sesión. Revisa tu conexión e inténtalo otra vez.',
+        )
       }
-    } catch (error) {
-      console.log({
-        error: error.message,
-      });
-      alert("Error al iniciar sesión");
+    } finally {
+      setCargando(false)
     }
-  };
+  }
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <h2 className="auth-title">Iniciar Sesión</h2>
+    <div className="auth-page">
+      <div className="auth-container">
+        <Card className="auth-card">
+          <div className="auth-header">
+            <h2 className="auth-title">Iniciar sesión</h2>
+            <p className="auth-subtitle">Accede a tu cuenta de SERVITEC</p>
+          </div>
 
-        <form className="auth-form" onSubmit={handleLoginClick}>
-          <input
-            type="email"
-            name="correo"
-            placeholder="Correo electrónico"
-            value={datos.correo}
-            onChange={handleChange}
-            required
-          />
+          <form className="auth-form" onSubmit={handleLoginClick}>
+            <Input
+              label="Correo electrónico"
+              type="email"
+              name="correo"
+              placeholder="correo@ejemplo.com"
+              value={datos.correo}
+              onChange={handleChange}
+              required
+            />
+            <Input
+              label="Contraseña"
+              type="password"
+              name="password"
+              placeholder="••••••••"
+              value={datos.password}
+              onChange={handleChange}
+              required
+            />
 
-          <input
-            type="password"
-            name="password"
-            placeholder="Contraseña"
-            value={datos.password}
-            onChange={handleChange}
-            required
-          />
+            {error && (
+              <p className="auth-error" role="alert">
+                {error}
+              </p>
+            )}
 
-          <button type="submit" className="auth-btn">
-            Ingresar
-          </button>
+            <Button
+              variant="primary"
+              size="lg"
+              type="submit"
+              disabled={cargando || !datos.correo || !datos.password}
+              className="auth-btn"
+              fullWidth
+            >
+              {cargando ? 'Ingresando…' : 'Ingresar'}
+            </Button>
+          </form>
 
-          <button
-            type="button"
-            className="auth-btn auth-btn-secondary"
-            onClick={handleRegister}
-          >
-            ¿No tienes cuenta? Regístrate
-          </button>
-        </form>
-
-        <div className="video-container">
-          <iframe width="500" height="315" src="https://www.youtube.com/embed/Jqs5EaAaueA?si=krxdJZYfXsB3ykdQ" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-        </div>
+          <div className="auth-footer">
+            <p className="auth-texto">
+              ¿No tienes cuenta?{' '}
+              <Link to="/register" className="auth-link">
+                Crear cuenta
+              </Link>
+            </p>
+          </div>
+        </Card>
       </div>
     </div>
-  );
+  )
 }
-
-export default Login;

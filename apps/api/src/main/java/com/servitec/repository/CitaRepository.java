@@ -11,6 +11,8 @@ import com.servitec.model.Cita;
 
 public interface CitaRepository extends JpaRepository<Cita, Long> {
 
+    long countByEstado(String estado);
+
     List<Cita> findByClienteIdOrderByFechaCitaAsc(Long clienteId);
 
     List<Cita> findByAsesorIdOrderByFechaCitaAsc(Long asesorId);

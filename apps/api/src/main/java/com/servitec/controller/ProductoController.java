@@ -2,26 +2,21 @@ package com.servitec.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.data.web.PageableDefault;
 
 import com.servitec.dto.MensajeResponse;
 import com.servitec.dto.producto.CategoriasResponse;
 import com.servitec.dto.producto.ProductoDto;
 import com.servitec.dto.producto.ProductoRequest;
 import com.servitec.dto.producto.ProductoResponse;
-import com.servitec.service.ProductoService;
-
 import jakarta.validation.Valid;
+import com.servitec.exception.ApiException;
+import com.servitec.service.ProductoService;
 
 @RestController
 @RequestMapping("/api")
@@ -39,9 +34,10 @@ public class ProductoController {
     }
 
     @GetMapping("/productos")
-    public List<ProductoDto> publicos(@RequestParam(required = false) String categoria,
+    public Page<ProductoDto> publicos(@PageableDefault(page = 0, size = 50) Pageable pageable,
+                                      @RequestParam(required = false) String categoria,
                                       @RequestParam(required = false) String subcategoria) {
-        return productoService.publicos(categoria, subcategoria);
+        return productoService.publicosPaginado(categoria, subcategoria, pageable);
     }
 
     @GetMapping("/productos/admin")

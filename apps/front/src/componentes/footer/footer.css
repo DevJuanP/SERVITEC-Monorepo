@@ -1,38 +1,114 @@
-footer{
-    margin-top: 30px;
-    background-color: #6D2323;
-    color: white;
-    padding-bottom: 8px;
-    width: 100%;
-}
-footer a{
-    text-decoration: none;
-    display: block;
-    color: white;
+/* ============================================================
+   SERVITEC — Footer rediseñado
+   ============================================================ */
+
+.footer {
+  background-color: var(--color-text-primary);
+  color: var(--color-surface);
+  margin-top: auto;
 }
 
-.footer-top {
-    display: flex;
+.footer__container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-10) var(--space-6);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--space-8);
 }
 
-.info {
-    padding: 8px;
+.footer__brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 300px;
 }
-.info h3{
-    margin: 0;
+
+.footer__logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
-.info-rigth{
-    text-align: right;
+
+.footer__logo-mark {
+  width: 40px;
+  height: 40px;
+  background-color: var(--color-primary);
+  color: #ffffff;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-xl);
 }
-.sepador-footer{
-    background-color: rgb(155, 155, 155);
-    border: none;
-    width: 2px;
+
+.footer__logo-text {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.02em;
 }
-.footer-bottom{
-    display: flex;
-    justify-content: center;
+
+.footer__tagline {
+  font-size: var(--font-size-sm);
+  color: #cbd5e1;
+  line-height: 1.5;
 }
-.footer-bottom h3{
-    margin: 0;
+
+.footer__nav,
+.footer__contact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.footer__title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--space-2);
+  color: #ffffff;
+}
+
+.footer__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.footer__list a,
+.footer__list li {
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: var(--font-size-sm);
+  transition: color var(--transition-base);
+}
+
+.footer__list a:hover {
+  color: var(--color-primary-light);
+}
+
+.footer__bottom {
+  border-top: var(--border-width) solid #334155;
+  padding: var(--space-5) var(--space-6);
+  max-width: 1200px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.footer__copyright {
+  font-size: var(--font-size-sm);
+  color: #94a3b8;
+  margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .footer__container {
+    padding: var(--space-6) var(--space-4);
+    gap: var(--space-6);
+  }
+
+  .footer__brand {
+    max-width: 100%;
+  }
 }
