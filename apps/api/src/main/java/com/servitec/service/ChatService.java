@@ -45,7 +45,9 @@ import com.servitec.repository.UsuarioRepository;
  * <p>El historial se guarda por usuario en PostgreSQL y se envía como contexto
  * al modelo. Las preguntas de datos (catálogo, stock, citas, usuarios, reportes)
  * usan el contexto real y recomendaciones calculadas desde los repositorios; si
- * Gemini no está configurado o falla, se responde localmente con los mismos datos.</p>
+ * el proveedor de IA no está configurado o falla, se responde localmente con los
+ * mismos datos. Proveedores: {@code gemini}, {@code deepseek}, {@code watson}
+ * o {@code local}.</p>
  */
 @Service
 public class ChatService {
@@ -72,10 +74,12 @@ public class ChatService {
 
     @PostConstruct
     void registrarConfiguracion() {
-        log.info("Chat SERVITEC: proveedor={}, modeloGemini={}, GEMINI_API_KEY={}",
+        log.info("Chat SERVITEC: proveedor={}, gemini={} (key {}), deepseek={} (key {})",
                 chatProvider,
                 geminiModel,
-                tieneClaveGemini() ? "configurada" : "ausente");
+                tieneClaveGemini() ? "configurada" : "ausente",
+                deepseekModel,
+                tieneClaveDeepSeek() ? "configurada" : "ausente");
     }
 
     @Value("${app.chat.provider:local}")
@@ -86,6 +90,15 @@ public class ChatService {
 
     @Value("${app.gemini.model:gemini-3.5-flash-lite}")
     private String geminiModel;
+
+    @Value("${app.deepseek.api-key:}")
+    private String deepseekApiKey;
+
+    @Value("${app.deepseek.model:deepseek-chat}")
+    private String deepseekModel;
+
+    @Value("${app.deepseek.url:https://api.deepseek.com/chat/completions}")
+    private String deepseekUrl;
 
     @Autowired
     private ChatMessageRepository chatMessageRepository;
@@ -214,6 +227,14 @@ public class ChatService {
             String respuesta = consultarGemini(mensaje, historial, contexto, recomendaciones, rol);
             if (respuesta != null && !respuesta.isBlank()) {
                 return new RespuestaGenerada(respuesta, "gemini");
+            }
+        }
+
+        if ("deepseek".equals(proveedor) && tieneClaveDeepSeek()) {
+            String contexto = necesitaContexto(mensaje) ? contextoDatos(usuarioId, rol) : "";
+            String respuesta = consultarDeepSeek(mensaje, historial, contexto, recomendaciones, rol);
+            if (respuesta != null && !respuesta.isBlank()) {
+                return new RespuestaGenerada(respuesta, "deepseek");
             }
         }
 
@@ -393,6 +414,108 @@ public class ChatService {
                 metadata.get("candidatesTokenCount"),
                 metadata.get("thoughtsTokenCount"),
                 metadata.get("totalTokenCount"));
+    }
+
+    // ------------------------------------------------------------------
+    // DeepSeek (API compatible con OpenAI)
+    // ------------------------------------------------------------------
+
+    private boolean tieneClaveDeepSeek() {
+        return deepseekApiKey != null && !deepseekApiKey.isBlank();
+    }
+
+    /** Llamada a DeepSeek (/chat/completions) con el mismo prompt, rol y contexto que Gemini. */
+    private String consultarDeepSeek(String mensaje, List<ChatMessage> historial, String contexto,
+                                     List<RecomendacionDto> recomendaciones, String rol) {
+        try {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("model", deepseekModel);
+            body.put("messages", construirMensajesChat(mensaje, historial, contexto, recomendaciones, rol));
+            body.put("temperature", 0.35);
+            body.put("max_tokens", MAX_OUTPUT_TOKENS);
+            body.put("stream", false);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.setBearerAuth(deepseekApiKey.trim());
+
+            ResponseEntity<Map> response = restTemplate.exchange(
+                    deepseekUrl, HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
+
+            registrarUsoDeepSeek(response.getBody());
+            String texto = extraerTextoDeepSeek(response.getBody());
+            if (texto == null || texto.isBlank()) {
+                log.warn("DeepSeek ({}) respondió sin texto útil; se usará el respaldo local.", deepseekModel);
+                return null;
+            }
+            return texto.trim();
+        } catch (HttpStatusCodeException e) {
+            log.warn("DeepSeek ({}) respondió {}: {}", deepseekModel, e.getStatusCode().value(),
+                    recortar(e.getResponseBodyAsString(), 300));
+            return null;
+        } catch (Exception e) {
+            log.warn("No se pudo consultar DeepSeek ({}): {}", deepseekModel, e.getMessage());
+            return null;
+        }
+    }
+
+    /** Historial reciente en formato OpenAI: system + user/assistant + mensaje actual. */
+    private List<Map<String, Object>> construirMensajesChat(String mensaje, List<ChatMessage> historial,
+                                                            String contexto,
+                                                            List<RecomendacionDto> recomendaciones,
+                                                            String rol) {
+        List<Map<String, Object>> mensajes = new ArrayList<>();
+        mensajes.add(Map.of("role", "system",
+                "content", promptSistema(contexto, recomendaciones, rol)));
+
+        int caracteres = 0;
+        int agregados = 0;
+        List<ChatMessage> recientes = new ArrayList<>();
+        for (int i = historial.size() - 1; i >= 0 && agregados < MAX_HISTORIAL_MENSAJES; i--) {
+            ChatMessage m = historial.get(i);
+            String texto = m.getContenido() == null ? "" : m.getContenido().trim();
+            if (texto.isEmpty()) {
+                continue;
+            }
+            if (!recientes.isEmpty() && caracteres + texto.length() > MAX_CARACTERES_HISTORIAL) {
+                break;
+            }
+            caracteres += texto.length();
+            recientes.add(0, m);
+            agregados++;
+        }
+
+        for (ChatMessage m : recientes) {
+            mensajes.add(Map.of(
+                    "role", "user".equalsIgnoreCase(m.getRol()) ? "user" : "assistant",
+                    "content", recortar(m.getContenido(), MAX_CARACTERES_MENSAJE)));
+        }
+        mensajes.add(Map.of("role", "user", "content", mensaje));
+        return mensajes;
+    }
+
+    @SuppressWarnings("unchecked")
+    private String extraerTextoDeepSeek(Map<String, Object> responseBody) {
+        if (responseBody == null) return null;
+        Object choices = responseBody.get("choices");
+        if (!(choices instanceof List<?> lista) || lista.isEmpty()) return null;
+        Object message = ((Map<String, Object>) lista.get(0)).get("message");
+        if (!(message instanceof Map<?, ?> messageMap)) return null;
+        Object content = messageMap.get("content");
+        return content instanceof String s ? s : null;
+    }
+
+    /** Consumo real que reporta DeepSeek (incluye aciertos de caché). */
+    private void registrarUsoDeepSeek(Map<String, Object> responseBody) {
+        if (responseBody == null) return;
+        Object uso = responseBody.get("usage");
+        if (!(uso instanceof Map<?, ?> usage)) return;
+        log.info("DeepSeek tokens: prompt={}, salida={}, total={}, cache_hit={}, cache_miss={}",
+                usage.get("prompt_tokens"),
+                usage.get("completion_tokens"),
+                usage.get("total_tokens"),
+                usage.get("prompt_cache_hit_tokens"),
+                usage.get("prompt_cache_miss_tokens"));
     }
 
     // ------------------------------------------------------------------

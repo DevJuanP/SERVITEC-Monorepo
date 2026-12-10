@@ -228,6 +228,21 @@ distintos (Java vs. archivos estáticos) y Render les asigna una URL a cada uno.
 `application.yml` arma el `jdbc:postgresql://...` con `DB_*` cuando no existe
 `SPRING_DATASOURCE_URL`, así que en local todo sigue funcionando igual.
 
+### Cambiar de proveedor de IA (Gemini / DeepSeek)
+
+`CHAT_PROVIDER` acepta `gemini`, `deepseek`, `local` o `watson`. Para usar DeepSeek
+(API compatible con OpenAI):
+
+| Variable | Valor |
+|---|---|
+| `CHAT_PROVIDER` | `deepseek` |
+| `DEEPSEEK_API_KEY` | tu API key de DeepSeek |
+| `DEEPSEEK_MODEL` | `deepseek-chat` |
+| `DEEPSEEK_URL` | `https://api.deepseek.com/chat/completions` |
+
+El resto no cambia: saludos, conteos y FAQs se siguen resolviendo en local (0 tokens),
+y solo las preguntas abiertas llegan al modelo con el contexto real y el rol del usuario.
+
 ### Limitaciones del plan gratuito
 
 - El Web Service **se suspende por inactividad** (~50 s de arranque en frío).
