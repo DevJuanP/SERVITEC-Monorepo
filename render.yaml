@@ -1,0 +1,103 @@
+# Blueprint de Render para SERVITEC.
+# Crea 4 recursos: PostgreSQL + API (Docker) + panel admin + front público.
+#
+# Uso: Render Dashboard -> New -> Blueprint -> selecciona el repo y esta rama.
+# Después de crear los servicios, ajusta CORS_ALLOWED_ORIGINS y las URLs de los
+# fronts si Render les asigna otro nombre (los nombres deben ser únicos globales).
+
+databases:
+  - name: servitec-db
+    databaseName: servitec
+    user: servitec
+    plan: free
+    region: oregon
+
+services:
+  # ---------------------------------------------------------------- API
+  - type: web
+    name: servitec-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerContext: .
+    dockerfilePath: ./apps/api/Dockerfile
+    healthCheckPath: /api/productos
+    envVars:
+      # Conexión a la base gestionada por Render.
+      - key: DB_HOST
+        fromDatabase:
+          name: servitec-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: servitec-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: servitec-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: servitec-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: servitec-db
+          property: password
+
+      # Seguridad: Render genera un secreto aleatorio en el primer despliegue.
+      - key: JWT_SECRET
+        generateValue: true
+
+      # Chatbot. GEMINI_API_KEY se pide en el dashboard (no se guarda en el repo).
+      - key: CHAT_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+
+      # Debe coincidir con las URLs reales de los dos fronts.
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://servitec-front.onrender.com,https://servitec-admin.onrender.com
+
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=75
+
+  # ------------------------------------------------------- Front público
+  - type: web
+    name: servitec-front
+    runtime: static
+    rootDir: apps/front
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      # Vite incrusta estas URLs en el build: deben existir antes de compilar.
+      - key: VITE_API_URL
+        value: https://servitec-api.onrender.com
+      - key: VITE_ADMIN_URL
+        value: https://servitec-admin.onrender.com
+    routes:
+      # React Router: cualquier ruta termina en index.html.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+  # --------------------------------------------------------- Panel admin
+  - type: web
+    name: servitec-admin
+    runtime: static
+    rootDir: apps/admin
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: VITE_API_URL
+        value: https://servitec-api.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

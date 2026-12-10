@@ -1,10 +1,18 @@
 spring:
   application:
     name: servitec-api
+  config:
+    # En local (IntelliJ o mvnw desde apps/api) carga el .env de la raíz.
+    # En Render/Docker las variables llegan por el entorno; si el archivo no
+    # existe, "optional" evita que la aplicación falle.
+    import: optional:file:../../.env[.properties]
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/servitec}
-    username: ${SPRING_DATASOURCE_USERNAME:postgres}
-    password: ${SPRING_DATASOURCE_PASSWORD:p12345}
+    # Local: SPRING_DATASOURCE_* o los valores por defecto.
+    # Render: DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD los inyecta el blueprint
+    # (render.yaml) desde la base de datos gestionada.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:servitec}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USER:postgres}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:p12345}}
   jpa:
     hibernate:
       ddl-auto: update

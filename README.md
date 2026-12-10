@@ -116,10 +116,14 @@ CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174
 > si no toca nada.
 
 
-> Spring Boot **no** lee el `.env` de la raíz: hay que exportar esas variables en la
-> terminal antes de arrancar la API. `npm run setup` de `tools/db-setup` genera
-> `dev-env.ps1` (y `dev-env.sh`) justo para eso; si lo haces a mano, define
-> `SPRING_DATASOURCE_PASSWORD` y `JWT_SECRET` en la sesión.
+> La API importa automáticamente el `.env` de la raíz como propiedades de desarrollo
+> (`spring.config.import`). Así `mvnw spring-boot:run` toma `GEMINI_API_KEY`,
+> `SPRING_DATASOURCE_*`, `JWT_SECRET` y `SERVER_PORT` sin exportar nada a mano.
+> En Render/Docker se usan las variables de entorno del servicio; el archivo es opcional.
+>
+> **Seguridad:** el `.env` versionado contiene credenciales de desarrollo, incluida la
+> API key de Gemini. No reutilizar estas credenciales en producción. Si el repositorio
+> se comparte o se hace público, rotar la key después de la entrega académica.
 
 > **En otra máquina:** los archivos de entorno **se versionan** en este repo (proyecto de
 > dos personas, credenciales solo de desarrollo). Al clonar ya vienen: lo único que hay que
@@ -179,6 +183,57 @@ npm run dev              # http://localhost:5174
 | Front público | `http://localhost:5173` | `VITE_PORT` (apps/front) + `VITE_API_URL` |
 | Panel admin | `http://localhost:5174` | `VITE_PORT` (apps/admin) + `VITE_ADMIN_URL` |
 | CORS del backend | `5173` y `5174` | `CORS_ALLOWED_ORIGINS` |
+
+## Despliegue en Render
+
+El monorepo se despliega como **4 recursos independientes** definidos en
+[`render.yaml`](render.yaml):
+
+| Recurso | Tipo | Carpeta | Qué hace |
+|---|---|---|---|
+| `servitec-api` | Web Service (Docker) | `apps/api` | Spring Boot; aplica Flyway y expone `/api/**` |
+| `servitec-front` | Static Site | `apps/front` | React público (Vite) |
+| `servitec-admin` | Static Site | `apps/admin` | Panel de administración (Vite) |
+| `servitec-db` | PostgreSQL | — | Base de datos gestionada |
+
+No se pueden desplegar los tres fronts y la API en un solo servicio: son procesos
+distintos (Java vs. archivos estáticos) y Render les asigna una URL a cada uno.
+
+### Pasos
+
+1. `Render Dashboard → New → Blueprint` → conecta el repo y la rama
+   (`main` o `feat/paul-cambios`). Render lee `render.yaml` y crea todo.
+2. En el servicio `servitec-api` → **Environment**, escribe `GEMINI_API_KEY`
+   (queda como secreto; no se versiona).
+3. Cuando termine el primer deploy, copia las URLs reales y ajústalas:
+   - `CORS_ALLOWED_ORIGINS` de la API = URL del front + URL del admin.
+   - `VITE_API_URL` de ambos fronts = URL de la API (y `VITE_ADMIN_URL` del front
+     = URL del admin).
+   Vite incrusta `VITE_*` **en tiempo de build**: tras cambiarlas hay que
+   redeployar los static sites (`Manual Deploy → Clear build cache & deploy`).
+4. Las migraciones se aplican solas al arrancar la API
+   (`SPRING_FLYWAY_LOCATIONS=filesystem:/app/db/migrations`, definido en el
+   `Dockerfile`). Los seeds crean el usuario `admin@servitec.pe`.
+
+### Variables que inyecta el blueprint
+
+| Variable | Origen |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Propiedades de `servitec-db` |
+| `JWT_SECRET` | Generado por Render (`generateValue`) |
+| `GEMINI_API_KEY` | Se pide en el dashboard (`sync: false`) |
+| `CORS_ALLOWED_ORIGINS` | Valor fijo; actualizar con las URLs reales |
+| `VITE_API_URL`, `VITE_ADMIN_URL` | Valor fijo; actualizar con las URLs reales |
+
+`application.yml` arma el `jdbc:postgresql://...` con `DB_*` cuando no existe
+`SPRING_DATASOURCE_URL`, así que en local todo sigue funcionando igual.
+
+### Limitaciones del plan gratuito
+
+- El Web Service **se suspende por inactividad** (~50 s de arranque en frío).
+- PostgreSQL gratuito **caduca a los 30 días** y no tiene backups: sirve para la
+  demo académica, no para producción.
+- El disco es efímero: no guardes archivos subidos en el contenedor.
 
 ## Documentación
 
