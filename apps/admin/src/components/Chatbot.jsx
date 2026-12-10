@@ -147,7 +147,7 @@ const Chatbot = () => {
     const usuarioId = Number(localStorage.getItem("usuarioId")) || 1;
 
     try {
-      // El backend responde con datos reales del sistema (y usa Gemini si hay clave).
+      // El backend responde con datos reales del sistema (DeepSeek).
       const { data } = await api.post("/api/chat/mensaje", {
         usuarioId,
         mensaje: limpio,

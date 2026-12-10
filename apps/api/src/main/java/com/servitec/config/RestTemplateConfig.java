@@ -8,9 +8,9 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
 
 /**
- * Cliente HTTP usado por {@code ChatService} para llamar a la API de Gemini.
+ * Cliente HTTP usado por {@code ChatService} para llamar a la API de DeepSeek.
  * Spring Boot no expone un {@code RestTemplate} por defecto, así que se declara aquí.
- * Los timeouts evitan que el chatbot deje la petición colgada si Gemini no responde.
+ * Los timeouts evitan que el chatbot deje la petición colgada si DeepSeek no responde.
  */
 @Configuration
 public class RestTemplateConfig {

@@ -5,7 +5,7 @@ import "./chatBot.css";
 
 /* ============================================================
    Chatbot de SERVITEC
-   - Conversa con el backend (Gemini + datos reales).
+   - Conversa con el backend (DeepSeek + datos reales).
    - Historial persistente por usuario (JWT).
    - Muestra recomendaciones como tarjetas.
    ============================================================ */

@@ -43,11 +43,10 @@ import com.servitec.repository.UsuarioRepository;
  * Asistente del panel y de la web. Responde con datos reales del sistema.
  *
  * <p>El historial se guarda por usuario en PostgreSQL y se envía como contexto
- * al modelo. Las preguntas de datos (catálogo, stock, citas, usuarios, reportes)
+ * a DeepSeek. Las preguntas de datos (catálogo, stock, citas, usuarios, reportes)
  * usan el contexto real y recomendaciones calculadas desde los repositorios; si
- * el proveedor de IA no está configurado o falla, se responde localmente con los
- * mismos datos. Proveedores: {@code gemini}, {@code deepseek}, {@code watson}
- * o {@code local}.</p>
+ * DeepSeek no está configurado o falla, se responde localmente con los mismos
+ * datos.</p>
  */
 @Service
 public class ChatService {
@@ -74,22 +73,9 @@ public class ChatService {
 
     @PostConstruct
     void registrarConfiguracion() {
-        log.info("Chat SERVITEC: proveedor={}, gemini={} (key {}), deepseek={} (key {})",
-                chatProvider,
-                geminiModel,
-                tieneClaveGemini() ? "configurada" : "ausente",
-                deepseekModel,
+        log.info("Chat SERVITEC: proveedor=deepseek (key {})",
                 tieneClaveDeepSeek() ? "configurada" : "ausente");
     }
-
-    @Value("${app.chat.provider:local}")
-    private String chatProvider;
-
-    @Value("${app.gemini.api-key:}")
-    private String geminiApiKey;
-
-    @Value("${app.gemini.model:gemini-3.5-flash-lite}")
-    private String geminiModel;
 
     @Value("${app.deepseek.api-key:}")
     private String deepseekApiKey;
@@ -121,9 +107,6 @@ public class ChatService {
     @Autowired
     private RestTemplate restTemplate;
 
-    @Autowired
-    private WatsonService watsonService;
-
     // ------------------------------------------------------------------
     // Historial
     // ------------------------------------------------------------------
@@ -138,7 +121,6 @@ public class ChatService {
 
     public void limpiarHistorial(Long usuarioId) {
         chatMessageRepository.deleteByUsuarioId(usuarioId);
-        watsonService.cerrarSesion(usuarioId);
     }
 
     private List<ChatMessage> cargarHistorialReciente(Long usuarioId) {
@@ -208,29 +190,12 @@ public class ChatService {
     private RespuestaGenerada generarRespuesta(Long usuarioId, String rol, String mensaje,
                                                List<ChatMessage> historial,
                                                List<RecomendacionDto> recomendaciones) {
-        String proveedor = chatProvider == null ? "local" : chatProvider.trim().toLowerCase(Locale.ROOT);
-
-        if ("watson".equals(proveedor)) {
-            String respuesta = watsonService.responder(usuarioId, mensaje);
-            if (respuesta != null && !respuesta.isBlank()) {
-                return new RespuestaGenerada(respuesta, "watson");
-            }
-        }
-
         // Conteos y stock exactos se resuelven con SQL: 0 tokens.
         if (esConsultaExacta(mensaje)) {
             return new RespuestaGenerada(respuestaLocal(usuarioId, rol, mensaje, recomendaciones), "local");
         }
 
-        if ("gemini".equals(proveedor) && tieneClaveGemini()) {
-            String contexto = necesitaContexto(mensaje) ? contextoDatos(usuarioId, rol) : "";
-            String respuesta = consultarGemini(mensaje, historial, contexto, recomendaciones, rol);
-            if (respuesta != null && !respuesta.isBlank()) {
-                return new RespuestaGenerada(respuesta, "gemini");
-            }
-        }
-
-        if ("deepseek".equals(proveedor) && tieneClaveDeepSeek()) {
+        if (tieneClaveDeepSeek()) {
             String contexto = necesitaContexto(mensaje) ? contextoDatos(usuarioId, rol) : "";
             String respuesta = consultarDeepSeek(mensaje, historial, contexto, recomendaciones, rol);
             if (respuesta != null && !respuesta.isBlank()) {
@@ -239,113 +204,6 @@ public class ChatService {
         }
 
         return new RespuestaGenerada(respuestaLocal(usuarioId, rol, mensaje, recomendaciones), "local");
-    }
-
-    // ------------------------------------------------------------------
-    // Gemini
-    // ------------------------------------------------------------------
-
-    private boolean tieneClaveGemini() {
-        return geminiApiKey != null && !geminiApiKey.isBlank();
-    }
-
-    /** Llamada a Gemini con historial reciente y contexto real compacto. */
-    private String consultarGemini(String mensaje, List<ChatMessage> historial, String contexto,
-                                   List<RecomendacionDto> recomendaciones, String rol) {
-        try {
-            String url = "https://generativelanguage.googleapis.com/v1beta/models/"
-                    + geminiModel + ":generateContent?key=" + geminiApiKey;
-
-            Map<String, Object> body = new LinkedHashMap<>();
-            body.put("systemInstruction", Map.of(
-                    "parts", List.of(Map.of("text", promptSistema(contexto, recomendaciones, rol)))));
-            body.put("contents", construirContents(mensaje, historial));
-            body.put("generationConfig", Map.of(
-                    "temperature", 0.35,
-                    "maxOutputTokens", MAX_OUTPUT_TOKENS,
-                    // Gemini 3.5 Flash-Lite ya usa "minimal" por defecto; lo fijamos
-                    // para asegurar que no gaste tokens en razonamiento extra.
-                    "thinkingConfig", Map.of("thinkingLevel", "minimal")));
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-
-            ResponseEntity<Map> response = restTemplate.exchange(
-                    url, HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
-
-            registrarUsoGemini(response.getBody());
-            String texto = extraerTexto(response.getBody());
-            if (texto == null || texto.isBlank()) {
-                log.warn("Gemini ({}) respondió sin texto útil; se usará el respaldo local.", geminiModel);
-                return null;
-            }
-            return texto.trim();
-        } catch (HttpStatusCodeException e) {
-            log.warn("Gemini ({}) respondió {}: {}", geminiModel, e.getStatusCode().value(),
-                    recortar(e.getResponseBodyAsString(), 300));
-            return null;
-        } catch (Exception e) {
-            log.warn("No se pudo consultar Gemini ({}): {}", geminiModel, e.getMessage());
-            return null;
-        }
-    }
-
-    /** Convierte el historial (más reciente al final) en contents de Gemini. */
-    private List<Map<String, Object>> construirContents(String mensaje, List<ChatMessage> historial) {
-        List<ChatMessage> recientes = new ArrayList<>();
-        int caracteres = 0;
-
-        for (int i = historial.size() - 1; i >= 0 && recientes.size() < MAX_HISTORIAL_MENSAJES; i--) {
-            ChatMessage m = historial.get(i);
-            String texto = m.getContenido() == null ? "" : m.getContenido().trim();
-            if (texto.isEmpty()) {
-                continue;
-            }
-            if (!recientes.isEmpty() && caracteres + texto.length() > MAX_CARACTERES_HISTORIAL) {
-                break;
-            }
-            caracteres += texto.length();
-            recientes.add(0, m);
-        }
-
-        List<Map<String, Object>> contents = new ArrayList<>();
-        for (ChatMessage m : recientes) {
-            agregarContent(contents, rolGemini(m.getRol()), recortar(m.getContenido(), MAX_CARACTERES_MENSAJE));
-        }
-        agregarContent(contents, "user", mensaje);
-
-        // Gemini espera que la conversación empiece por el usuario.
-        while (!contents.isEmpty() && !"user".equals(contents.get(0).get("role"))) {
-            contents.remove(0);
-        }
-        if (contents.isEmpty()) {
-            agregarContent(contents, "user", mensaje);
-        }
-        return contents;
-    }
-
-    @SuppressWarnings("unchecked")
-    private void agregarContent(List<Map<String, Object>> lista, String rol, String texto) {
-        if (texto == null || texto.isBlank()) {
-            return;
-        }
-        if (!lista.isEmpty() && rol.equals(lista.get(lista.size() - 1).get("role"))) {
-            Map<String, Object> ultimo = lista.get(lista.size() - 1);
-            List<Map<String, Object>> partes = (List<Map<String, Object>>) ultimo.get("parts");
-            Map<String, Object> parte = partes.get(0);
-            parte.put("text", parte.get("text") + "\n" + texto);
-            return;
-        }
-        Map<String, Object> parte = new LinkedHashMap<>();
-        parte.put("text", texto);
-        Map<String, Object> content = new LinkedHashMap<>();
-        content.put("role", rol);
-        content.put("parts", List.of(parte));
-        lista.add(content);
-    }
-
-    private static String rolGemini(String rol) {
-        return "user".equalsIgnoreCase(rol) ? "user" : "model";
     }
 
     private String promptSistema(String contexto, List<RecomendacionDto> recomendaciones, String rol) {
@@ -391,31 +249,6 @@ public class ChatService {
         return sb.toString();
     }
 
-    @SuppressWarnings("unchecked")
-    private String extraerTexto(Map<String, Object> responseBody) {
-        if (responseBody == null) return null;
-        Object candidates = responseBody.get("candidates");
-        if (!(candidates instanceof List<?> lista) || lista.isEmpty()) return null;
-        Object content = ((Map<String, Object>) lista.get(0)).get("content");
-        if (!(content instanceof Map<?, ?> contentMap)) return null;
-        Object parts = contentMap.get("parts");
-        if (!(parts instanceof List<?> partsList) || partsList.isEmpty()) return null;
-        Object text = ((Map<String, Object>) partsList.get(0)).get("text");
-        return text instanceof String s ? s : null;
-    }
-
-    /** Deja en el log el consumo real que reporta Gemini para cada respuesta. */
-    private void registrarUsoGemini(Map<String, Object> responseBody) {
-        if (responseBody == null) return;
-        Object uso = responseBody.get("usageMetadata");
-        if (!(uso instanceof Map<?, ?> metadata)) return;
-        log.info("Gemini tokens: prompt={}, salida={}, pensamiento={}, total={}",
-                metadata.get("promptTokenCount"),
-                metadata.get("candidatesTokenCount"),
-                metadata.get("thoughtsTokenCount"),
-                metadata.get("totalTokenCount"));
-    }
-
     // ------------------------------------------------------------------
     // DeepSeek (API compatible con OpenAI)
     // ------------------------------------------------------------------
@@ -424,7 +257,7 @@ public class ChatService {
         return deepseekApiKey != null && !deepseekApiKey.isBlank();
     }
 
-    /** Llamada a DeepSeek (/chat/completions) con el mismo prompt, rol y contexto que Gemini. */
+    /** Llamada a DeepSeek (/chat/completions) con historial, rol y contexto real. */
     private String consultarDeepSeek(String mensaje, List<ChatMessage> historial, String contexto,
                                      List<RecomendacionDto> recomendaciones, String rol) {
         try {
@@ -979,7 +812,7 @@ public class ChatService {
     /**
      * Solo considera saludo cuando el mensaje es esencialmente un saludo
      * ("hola", "buenas tardes", "¿qué tal?"). Así "hola, dime la hora" o
-     * "hola, cuéntame un chiste" llegan a Gemini en lugar de recibir el
+     * "hola, cuéntame un chiste" llegan a DeepSeek en lugar de recibir el
      * texto fijo de bienvenida.
      */
     private boolean esSaludo(String entrada) {

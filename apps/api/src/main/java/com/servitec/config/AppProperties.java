@@ -29,12 +29,4 @@ public record AppProperties(Security security, Cors cors) {
 
     public record Cors(List<String> allowedOrigins) {
     }
-
-    /** Clave de API de Google Gemini (cargar desde Variable de entorno: GEMINI_API_KEY) */
-    public record Gemini(String apiKey) {
-        public static Gemini fromEnv() {
-            String key = System.getenv().get("GEMINI_API_KEY");
-            return new Gemini(key != null ? key : "");
-        }
-    }
 }

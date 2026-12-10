@@ -117,12 +117,12 @@ CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174
 
 
 > La API importa automáticamente el `.env` de la raíz como propiedades de desarrollo
-> (`spring.config.import`). Así `mvnw spring-boot:run` toma `GEMINI_API_KEY`,
+> (`spring.config.import`). Así `mvnw spring-boot:run` toma `DEEPSEEK_API_KEY`,
 > `SPRING_DATASOURCE_*`, `JWT_SECRET` y `SERVER_PORT` sin exportar nada a mano.
 > En Render/Docker se usan las variables de entorno del servicio; el archivo es opcional.
 >
 > **Seguridad:** el `.env` versionado contiene credenciales de desarrollo, incluida la
-> API key de Gemini. No reutilizar estas credenciales en producción. Si el repositorio
+> API key de DeepSeek. No reutilizar estas credenciales en producción. Si el repositorio
 > se comparte o se hace público, rotar la key después de la entrega académica.
 
 > **En otra máquina:** los archivos de entorno **se versionan** en este repo (proyecto de
@@ -203,7 +203,7 @@ distintos (Java vs. archivos estáticos) y Render les asigna una URL a cada uno.
 
 1. `Render Dashboard → New → Blueprint` → conecta el repo y la rama
    (`main` o `feat/paul-cambios`). Render lee `render.yaml` y crea todo.
-2. En el servicio `servitec-api` → **Environment**, escribe `GEMINI_API_KEY`
+2. En el servicio `servitec-api` → **Environment**, escribe `DEEPSEEK_API_KEY`
    (queda como secreto; no se versiona).
 3. Cuando termine el primer deploy, copia las URLs reales y ajústalas:
    - `CORS_ALLOWED_ORIGINS` de la API = URL del front + URL del admin.
@@ -221,27 +221,28 @@ distintos (Java vs. archivos estáticos) y Render les asigna una URL a cada uno.
 |---|---|
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Propiedades de `servitec-db` |
 | `JWT_SECRET` | Generado por Render (`generateValue`) |
-| `GEMINI_API_KEY` | Se pide en el dashboard (`sync: false`) |
+| `DEEPSEEK_API_KEY` | Se pide en el dashboard (`sync: false`) |
 | `CORS_ALLOWED_ORIGINS` | Valor fijo; actualizar con las URLs reales |
 | `VITE_API_URL`, `VITE_ADMIN_URL` | Valor fijo; actualizar con las URLs reales |
 
 `application.yml` arma el `jdbc:postgresql://...` con `DB_*` cuando no existe
 `SPRING_DATASOURCE_URL`, así que en local todo sigue funcionando igual.
 
-### Cambiar de proveedor de IA (Gemini / DeepSeek)
+### Proveedor de IA (DeepSeek)
 
-`CHAT_PROVIDER` acepta `gemini`, `deepseek`, `local` o `watson`. Para usar DeepSeek
-(API compatible con OpenAI):
+DeepSeek es el único proveedor del chatbot (API compatible con OpenAI). La API key
+se configura como secreto; sin ella el chat responde localmente con los mismos datos
+reales (0 tokens):
 
 | Variable | Valor |
 |---|---|
-| `CHAT_PROVIDER` | `deepseek` |
-| `DEEPSEEK_API_KEY` | tu API key de DeepSeek |
+| `DEEPSEEK_API_KEY` | tu API key de DeepSeek (obligatoria para respuestas con IA) |
 | `DEEPSEEK_MODEL` | `deepseek-chat` |
 | `DEEPSEEK_URL` | `https://api.deepseek.com/chat/completions` |
 
-El resto no cambia: saludos, conteos y FAQs se siguen resolviendo en local (0 tokens),
-y solo las preguntas abiertas llegan al modelo con el contexto real y el rol del usuario.
+Saludos, conteos y FAQs se siguen resolviendo en local (0 tokens); las preguntas
+abiertas (incluida la hora y fecha de Lima) llegan a DeepSeek con el contexto real
+y el rol del usuario.
 
 ### Limitaciones del plan gratuito
 

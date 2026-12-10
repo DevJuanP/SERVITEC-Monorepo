@@ -49,17 +49,16 @@ services:
       - key: JWT_SECRET
         generateValue: true
 
-      # Chatbot. GEMINI_API_KEY se pide en el dashboard (no se guarda en el repo).
-      - key: CHAT_PROVIDER
-        value: gemini
-      - key: GEMINI_MODEL
-        value: gemini-3.5-flash-lite
-      - key: GEMINI_API_KEY
+      # Chatbot: DeepSeek es el único proveedor. La API key se pide en el
+      # dashboard (no se guarda en el repo).
+      - key: DEEPSEEK_API_KEY
         sync: false
+      - key: DEEPSEEK_MODEL
+        value: deepseek-chat
 
       # Debe coincidir con las URLs reales de los dos fronts.
       - key: CORS_ALLOWED_ORIGINS
-        value: https://servitec-front.onrender.com,https://servitec-admin.onrender.com
+        value: https://fron-servitec.onrender.com,https://servitec-admin-front.onrender.com
 
       - key: JAVA_TOOL_OPTIONS
         value: -XX:MaxRAMPercentage=75
@@ -76,9 +75,9 @@ services:
         value: 22.12.0
       # Vite incrusta estas URLs en el build: deben existir antes de compilar.
       - key: VITE_API_URL
-        value: https://servitec-api.onrender.com
+        value: https://servitec-api-9ak9.onrender.com
       - key: VITE_ADMIN_URL
-        value: https://servitec-admin.onrender.com
+        value: https://servitec-admin-front.onrender.com
     routes:
       # React Router: cualquier ruta termina en index.html.
       - type: rewrite
@@ -96,7 +95,7 @@ services:
       - key: NODE_VERSION
         value: 22.12.0
       - key: VITE_API_URL
-        value: https://servitec-api.onrender.com
+        value: https://servitec-api-9ak9.onrender.com
     routes:
       - type: rewrite
         source: /*
