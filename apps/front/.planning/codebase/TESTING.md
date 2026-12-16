@@ -1,5 +1,9 @@
 # Testing
 
+> **Instantánea histórica (sep 2026).** El front no tiene suite propia más allá de
+> `@playwright/test` declarado; las pruebas del proyecto son las 14 de `apps/api`. Ver
+> `apps/front/README.md`.
+
 Evidence base: `package.json`, `vite.config.js`, `eslint.config.js`, Glob for
 `**/*.test.*` / `**/*.spec.*` / `**/__tests__/**`, `src/servicios/productos.js`,
 `src/pages/citas/FormularioCitas.jsx`, `src/componentes/bot/chatBot.jsx`.

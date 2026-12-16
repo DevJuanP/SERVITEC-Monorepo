@@ -1,5 +1,9 @@
 # Stack
 
+> **Instantánea histórica (sep 2026).** Las versiones vigentes están en el `package.json` actual
+> (React 19.1 + Vite 7.1 en este front; React 19.2 + Vite 8.3 en `apps/admin`). Ver
+> `apps/front/README.md`.
+
 ## Languages & Runtimes (versions, where configured)
 
 - **JavaScript + JSX (ES modules):** all source is `.js` / `.jsx` with `import`/`export`. `package.json:5` sets `"type": "module"`.

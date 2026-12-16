@@ -107,7 +107,7 @@ npm run setup -- --reset --yes      # reconstruir todo desde cero
 
 | Archivo | Contenido | En git |
 |---|---|---|
-| `.env` (raíz) | `VITE_*` + `SPRING_*` + `JWT_SECRET` + `SERVER_PORT` + `CORS_ALLOWED_ORIGINS` | versionado |
+| `.env` (raíz) | `VITE_*` + `SPRING_*` + `JWT_SECRET` + `SERVER_PORT` + `CORS_ALLOWED_ORIGINS` + `DEEPSEEK_*` | versionado |
 | `dev-env.ps1` | `$env:` de `SPRING_*`, `JWT_SECRET`, `SERVER_PORT`, `CORS_ALLOWED_ORIGINS`, `SPRING_FLYWAY_LOCATIONS` | versionado |
 | `dev-env.sh` | lo mismo para bash / Git Bash / WSL | versionado |
 | `apps/front/.env` | `VITE_API_URL`, `VITE_ADMIN_URL`, `VITE_PORT` | versionado |
@@ -120,8 +120,10 @@ PostgreSQL — ver **«Otra máquina (tu compañero, otro PostgreSQL)»**.
 Si alguno de esos archivos ya existía **sin** la marca `GENERADO POR tools/db-setup`,
 el script lo respalda como `<archivo>.bak` antes de sobrescribirlo (los `.bak` sí se ignoran).
 
-> Spring Boot **no** lee el `.env` de la raíz. Por eso el script genera `dev-env.ps1`:
-> hay que cargarlo en la terminal antes de arrancar la API.
+> Spring Boot **sí** importa el `.env` de la raíz en local: `application.yml` declara
+> `spring.config.import: optional:file:../../.env[.properties]` (ruta relativa a `apps/api`).
+> `dev-env.ps1` sigue siendo útil si arrancas desde otra carpeta, desde un IDE o necesitas las
+> variables en procesos externos.
 
 ## Otra máquina (tu compañero, otro PostgreSQL)
 
@@ -167,8 +169,8 @@ cd apps/api && ./mvnw spring-boot:run
 
 ### Si no tienes la contraseña del superusuario
 
-Crea el rol y las bases a mano (ver `docs/specs/07-install-guide.md`), deja
-`PGSUPERPASSWORD` vacío y ejecuta solo la parte que no lo necesita:
+Crea el rol y las bases a mano con `psql` (rol `servitec` y bases `servitec` y
+`servitec_test`), deja `PGSUPERPASSWORD` vacío y ejecuta solo la parte que no lo necesita:
 
 ```bash
 npm run db:migrate   # esquema + semilla

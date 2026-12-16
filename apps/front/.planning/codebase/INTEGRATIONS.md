@@ -1,5 +1,10 @@
 # Integrations
 
+> **Instantánea histórica (sep 2026).** Ya no hay URLs fijas: la API se configura con
+> `VITE_API_URL` y existe un cliente axios con interceptor JWT en `src/servicios/api`. El chatbot
+> actual usa **DeepSeek** a través de `/api/chat/**`. Ver `apps/front/README.md` y
+> `Documnetacion/CHATBOT-DEEPSEEK.md`.
+
 ## APIs & Backends (base URLs, axios instances/interceptors, auth headers — check src/ for api/, services/, lib/)
 
 - **No `api/` / `lib/` layer, no axios instance, no interceptors.** There is one service module, `src/servicios/productos.js`, which uses the default `axios` import directly. Every other call site also imports default `axios` and hardcodes the full URL.

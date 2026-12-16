@@ -1,5 +1,9 @@
 # Conventions
 
+> **Instantánea histórica (sep 2026).** El código actual difiere de esta foto: hay cliente axios
+> con interceptor JWT, el panel admin vive en `apps/admin` y el chatbot usa **DeepSeek**. Ver
+> `apps/front/README.md` y `Documnetacion/CHATBOT-DEEPSEEK.md`.
+
 Evidence base: `eslint.config.js`, `vite.config.js`, `package.json`, `src/App.jsx`, `src/main.jsx`,
 `src/componentes/header/Header.jsx`, `src/componentes/footer/Footer.jsx`,
 `src/componentes/Producto/Producto.jsx`, `src/componentes/bot/chatBot.jsx`,

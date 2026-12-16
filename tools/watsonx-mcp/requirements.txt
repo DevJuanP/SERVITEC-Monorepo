@@ -1,0 +1,4 @@
+# Dependencias del MCP de IBM watsonx.ai (tutorial oficial IBM Developer)
+ibm-watsonx-ai==1.3.23
+mcp<2
+python-dotenv

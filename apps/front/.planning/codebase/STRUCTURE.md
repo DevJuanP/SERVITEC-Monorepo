@@ -1,5 +1,9 @@
 # Structure
 
+> **Instantánea histórica (sep 2026).** El árbol actual es el de este monorepo (`apps/front`,
+> `apps/admin`, `apps/api`, `db/migrations`, `tools/`). Ver `apps/front/README.md` y el
+> `README.md` del monorepo.
+
 ## Directory Tree
 
 ```

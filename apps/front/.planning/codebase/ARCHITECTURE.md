@@ -1,5 +1,11 @@
 # Architecture
 
+> **Instantánea histórica (sep 2026).** Este análisis describe una versión anterior del front
+> (repositorio `SERVITEC-Front` independiente, sin panel admin y con URLs de API fijas). El código
+> vigente está en este monorepo: el panel vive en `apps/admin`, la API en `apps/api`, el chatbot usa
+> **DeepSeek** (`deepseek-chat`) y las URLs se configuran con `VITE_*`. Ver `apps/front/README.md`
+> y `Documnetacion/CHATBOT-DEEPSEEK.md`. El contenido se conserva como registro.
+
 ## Overview
 
 SERVITEC-Front (`pf-edw-servitec`) is a React 19 + Vite SPA for SERVITEC, a Peruvian

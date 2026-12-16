@@ -1,56 +1,59 @@
 # SERVITEC — Monorepo
 
 Monorepo del proyecto **SERVITEC** (comercio de hardware y asesoría técnica) desarrollado para
-**EFSRT VI**. Reúne el frontend reutilizado, el backend y las migraciones de base de datos, junto
-con las **especificaciones** desde las que se generan los planes de ejecución.
+**EFSRT VI**. Reúne el frontend público, el panel de administración, el backend y las migraciones
+de base de datos.
 
 ## Estructura
 
 ```
 SERVITEC-Monorepo/
 ├─ apps/
-│  ├─ front/          Frontend público React 19 + Vite (reutilizado y adaptado)
-│  ├─ admin/          Panel de administración React 19 + Vite (segundo front, planificado)
-│  └─ api/            Backend Spring Boot 4.1.x + Java 21  (implementado)
+│  ├─ front/          Frontend público React 19 + Vite (citas por franjas B16)
+│  ├─ admin/          Panel de administración React 19 + Vite (implementado)
+│  └─ api/            Backend Spring Boot 4.1.x + Java 17  (implementado)
 ├─ db/
-│  └─ migrations/     Migraciones Flyway (esquema + semilla implementados)
+│  └─ migrations/     Migraciones Flyway (esquema V1–V4 + semilla R__01–R__04)
 ├─ tools/
-│  └─ db-setup/       Script Node.js: crea rol/bases, genera .env y aplica Flyway
-├─ docs/
-│  ├─ entregable_2_grupo10 (1).docx
-│  ├─ actualizaciones-word/
-│  ├─ specs/          Especificaciones técnicas (fuente de los planes)
-│  └─ plans/          Planes de implementación (roadmap y por workstream)
-├─ .env.example
-└─ .gitignore
+│  ├─ db-setup/       Script Node.js: crea rol/bases, genera .env y aplica Flyway
+│  └─ watsonx-mcp/    Servidor MCP histórico de IBM watsonx (no lo usa el chatbot)
+├─ .env.example       Referencia de variables de entorno
+├─ render.yaml        Blueprint de Render (BD + API + front + admin)
+├─ REGISTRO_GLOBAL.md Resumen de avances por carpeta
+└─ README.md
 ```
+
+> Este clon **no incluye** las carpetas `docs/specs/` ni `docs/plans/` que se mencionan en
+> versiones anteriores del README. Las especificaciones y planes de implementación no están en
+> este árbol; la documentación académica del proyecto vive en `../DOCU/ServitecPI/`.
 
 ## Stack
 
 | Capa | Tecnología |
 |---|---|
-| Frontend | React 19 + Vite (JS) · `axios` · `react-router-dom` 7 |
-| Panel admin | React 19 + Vite (JS) · `axios` · `react-router-dom` 7 (segundo front, `apps/admin`) |
-| Backend | Spring Boot 4.1.x · Java 21 (LTS) · Maven · Controller–Service–Repository |
+| Frontend | React 19.1 + Vite 7.1 (JS) · `axios` · `react-router-dom` 7 |
+| Panel admin | React 19.2 + Vite 8.3 (JS) · `axios` · `react-router-dom` 7 |
+| Backend | Spring Boot 4.1.0 · Java 17 (código) · JRE 21 en Docker · Maven · Controller–Service–Repository |
 | Seguridad | Spring Security 7 · OAuth2 Resource Server (JWT HS256) |
-| Base de datos | PostgreSQL 18 |
+| Base de datos | PostgreSQL 18 (Render: PostgreSQL gestionado) |
 | Migraciones | Flyway (`db/migrations`) |
-| Pruebas | JUnit + MockMvc (P01–P13) |
+| Pruebas | JUnit + MockMvc (14 pruebas; batería P01–P13) |
 
 ## Estado actual
 
 - `apps/front` → **implementado** (citas por franjas B16, `CalendarioSemanal`, `FranjaPicker`, `MisCitas`, `Notificaciones`, contacto R-15, conversión Lima→UTC, toasts 400/409, `/admin` retirado, enlace `VITE_ADMIN_URL`).
 - `apps/admin` → **implementado** (`apps/admin` funcional en `:5174`: login con guardas por rol, dashboard admin/asesor, catálogo CRUD con stock, citas agenda/filtros/nueva/aprobar/concluir/cancelar, usuarios listado/búsqueda/alta asesor, CORS `:5174` operativo).
-- `apps/api` → **implementado** (API REST completa, P01–P13 en verde con `mvnw.cmd test`).
+- `apps/api` → **implementado** (API REST completa, 14 pruebas en verde con `mvnw.cmd test`).
 - `db/migrations` → **implementado** (esquema `V1`–`V4` + semilla `R__01`–`R__04`).
 - `tools/db-setup` → **implementado** (mini app Node.js: crea rol/bases, genera `.env` + `dev-env.ps1`/`.sh` y aplica Flyway vía `mvnw flyway:migrate` sin arrancar la API).
-- `docs/specs` → **especificaciones escritas** (plan-ready), incluida `10-front-publico-citas.md`.
-- `docs/plans` → **planes de implementación** (roadmap + backend + fronts + trazabilidad) — **F1, F2, F3 cerradas**.
+- Chatbot → **implementado** en `apps/api` con **DeepSeek** directo (`deepseek-chat`), historial en PostgreSQL y respaldo local; detalle en `../Documnetacion/CHATBOT-DEEPSEEK.md`.
+- `tools/watsonx-mcp` → **histórico**: servidor MCP de IBM watsonx que no forma parte del chatbot actual.
 
 ## Requisitos previos
 
-- **Node.js** 20+ (recomendado 24) y npm.
-- **JDK 21** (LTS) — el equipo trabaja hoy con JDK 17; el backend requiere 21.
+- **Node.js** 20+ (recomendado 22; Render usa `NODE_VERSION=22.12.0`) y npm.
+- **JDK 21** (LTS) para ejecutar el backend; el `pom.xml` compila con `java.version=17` y la
+  imagen Docker usa Temurin 21. Con JDK 17 también compila, pero el entorno recomendado es 21.
 - **PostgreSQL 18** local.
 - **Git**.
 
@@ -166,7 +169,7 @@ npm run dev              # http://localhost:5173
 
 ### 4. Panel de administración (`apps/admin`, puerto `VITE_PORT`, por defecto 5174)
 
-Implementado (fase F3, `docs/specs/09-admin-panel.md`). Apunta a la misma API (`VITE_API_URL`).
+Implementado (fase F3). Apunta a la misma API (`VITE_API_URL`).
 
 ```powershell
 cd apps/admin
@@ -255,28 +258,37 @@ y el rol del usuario.
 
 | Documento | Contenido |
 |---|---|
-| `docs/specs/01-functional.md` | Alcance funcional, historias de usuario, criterios de aceptación |
-| `docs/specs/02-data-model.md` | Modelo ER y diccionario de datos |
-| `docs/specs/03-api-contract.md` | Contrato REST (endpoints, auth, roles) |
-| `docs/specs/04-backend-conventions.md` | Estructura y convenciones del backend |
-| `docs/specs/05-db-migrations.md` | Convenciones de migraciones Flyway |
-| `docs/specs/06-front-adaptation.md` | Adaptación del front y backlog de deuda técnica |
-| `docs/specs/07-install-guide.md` | Guía de instalación |
-| `docs/specs/08-ops-manual.md` | Manual técnico de operación |
-| `docs/specs/09-admin-panel.md` | Panel de administración (segundo front `apps/admin`) |
-| `docs/specs/10-front-publico-citas.md` | Citas del cliente por franjas en el front público (B16) |
-| `docs/actualizaciones-word/cambios-para-el-word.md` | Cambios pendientes de redacción en el documento Word |
+| `README.md` | Este archivo: estructura, stack, ejecución y despliegue. |
+| `REGISTRO_GLOBAL.md` | Resumen de avances por carpeta (coordinación). |
+| `db/migrations/README.md` | Convenciones Flyway, inventario de migraciones y credenciales demo. |
+| `tools/db-setup/README.md` | Setup automatizado de PostgreSQL, `.env` y Flyway. |
+| `../Documnetacion/CHATBOT-DEEPSEEK.md` | Arquitectura, configuración y API del chatbot actual. |
+| `../DOCU/ServitecPI/` | Documentación académica: inventario, fichas y entregables del curso. |
 
-### Planes de implementación (`docs/plans/`)
+> Las antiguas carpetas `docs/specs/` y `docs/plans/` no existen en este clon. Si se recuperan
+> desde otra rama o repo, conviene actualizar este índice.
 
-| Documento | Contenido |
+## Chatbot (DeepSeek)
+
+El asistente vive en `apps/api` (`ChatService` + `ChatController`) y usa DeepSeek como único
+proveedor de IA. Sin `DEEPSEEK_API_KEY` responde en local con datos reales (0 tokens).
+
+| Configuración | Valor por defecto |
 |---|---|
-| `docs/plans/00-roadmap.md` | Orden, fases, dependencias y DoD |
-| `docs/plans/01-guia-de-ejecucion.md` | Secuencia de ejecución de las specs (guía paso a paso) |
-| `docs/plans/plan-backend.md` | Implementación de `apps/api` (P01–P13) |
-| `docs/plans/plan-front-publico.md` | Citas por franjas (B16) y retiro de `/admin` |
-| `docs/plans/plan-admin.md` | Implementación del panel `apps/admin` |
-| `docs/plans/matriz-trazabilidad.md` | HU ↔ endpoint ↔ regla ↔ prueba |
+| `DEEPSEEK_MODEL` | `deepseek-chat` |
+| `DEEPSEEK_URL` | `https://api.deepseek.com/chat/completions` |
+
+Endpoints (requieren JWT con rol `ADMIN`, `ASESOR` o `CLIENTE`):
+
+| Método | Ruta |
+|---|---|
+| `POST` | `/api/chat/mensaje` |
+| `GET` / `DELETE` | `/api/chat/historial` |
+| `GET` | `/api/chat/historial/{usuarioId}` (compatibilidad) |
+| `DELETE` | `/api/chat/limpiar/{usuarioId}` (compatibilidad) |
+
+> `chat_messages` **no** está en las migraciones Flyway: la crea Hibernate con
+> `spring.jpa.hibernate.ddl-auto: update`. Ver `db/migrations/README.md`.
 
 ## Convenciones
 
@@ -287,6 +299,7 @@ y el rol del usuario.
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-13 | **README sincronizado con el código** — Java 17 en `pom.xml` (JRE 21 en Docker), Spring Boot 4.1.0, React/Vite reales, 14 pruebas, chatbot DeepSeek con endpoints reales y `chat_messages` creada por Hibernate; se retiran las referencias a `docs/specs`/`docs/plans`, que no están en este clon. |
 | 2026-10-18 | **Puertos por entorno** — se eliminan los puertos literales: la API lee `SERVER_PORT` y `CORS_ALLOWED_ORIGINS` (`application.yml`), y cada front lee `VITE_PORT` en su `vite.config.js` (`strictPort`). `tools/db-setup` deriva todo de `API_PORT`/`FRONT_PORT`/`ADMIN_PORT` y ahora genera `SERVER_PORT`, `CORS_ALLOWED_ORIGINS` y `VITE_PORT` en `dev-env.*` y los `.env`. Defaults intactos (8080/5173/5174). Verificado: API en 8092 por `SERVER_PORT`, CORS acorde, build de ambos fronts y `mvnw test` 14/14. |
 | 2026-10-18 | **Setup automatizado de BD** — nuevo `tools/db-setup` (Node.js + `pg`, sin `psql`): crea rol/bases, genera `.env` + `dev-env.ps1`/`.sh`, aplica Flyway y verifica semilla. `apps/api/pom.xml` declara `flyway-maven-plugin` (sin enlazar a fases) para migrar sin arrancar la API. Verificado end-to-end contra PostgreSQL 18 en contenedor (`--reset`, idempotencia y `mvnw test` 14/14 en verde). |
 | 2026-10-18 | **F3 Panel admin ✅ verificado** — `apps/admin` (React 19 + Vite 7, `:5174`) funcional: login con guardas por rol (admin/asesor/cliente rechazado), dashboard admin (conteos catálogo + stock agotado) / asesor (agenda), catálogo CRUD admin (`GET /api/productos/admin`, `stock ≥ 0`, `price > 0`, subcategoría válida), citas agenda con filtros + `NuevaCita` (`agregarCitaAdmin` + `FranjaPicker`) + acciones `aprobar`/`completar` (observación obligatoria) / `cancelar` con notificaciones, usuarios listado + búsqueda `clientesPorCorreo` + alta asesores, CORS `:5174` operativo, `npm run build` en verde. |

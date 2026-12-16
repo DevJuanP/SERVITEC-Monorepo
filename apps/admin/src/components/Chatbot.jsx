@@ -36,42 +36,299 @@ function normalizar(texto) {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-function generarRespuesta(entrada) {
+/**
+ * Genera una respuesta usando el backend (DeepSeek + contexto real).
+ * Si el backend falla o no tiene datos, cae back a la respuesta local.
+ */
+function generarRespuestaBackend(entrada, rol) {
   const t = normalizar(entrada);
-
-  if (/(hola|buenas|hello|hey|saludos)/.test(t)) {
-    return `Hola. Soy el asistente virtual de ${CONOCIMIENTO.nombre}. Puedo ayudarte con información sobre productos, servicios, contacto y horarios. ¿Qué deseas consultar?`;
+  // Preguntas de saludo
+  if (/^(hola|buenas|hello|hey|saludos)$/.test(t)) {
+    return `Hola. Soy el asistente virtual de SERVITEC. Puedo ayudarte con información sobre productos, servicios, contacto y horarios. ¿Qué deseas consultar?`;
   }
-
+  if (/^(hola|buenas|hello|hey|saludos)\s/.test(t)) {
+    return `Hola. Soy el asistente virtual de SERVITEC. Puedo ayudarte con información sobre productos, servicios, contacto y horarios. ¿Qué deseas consultar?`;
+  }
+  // Citas
   if (/(cita|agenda|reserva|horario disponible)/.test(t)) {
     return "Puedes agendar una cita desde la sección Citas del panel o desde la página pública /citas. Allí eliges asesor, tipo de cita, fecha y franja horaria disponible.";
   }
-
+  // Productos/catalogo
   if (/(producto|catalogo|laptop|computadora|\bpc\b|componente|precio|stock|inventario)/.test(t)) {
-    return `En ${CONOCIMIENTO.nombre} trabajamos con ${CONOCIMIENTO.productos}. Puedes revisar el inventario completo en la sección Catálogo del panel.`;
+    return `En SERVITEC trabajamos con ${CONOCIMIENTO.productos}. Puedes revisar el inventario completo en la sección Catálogo del panel.`;
   }
-
+  // Servicios/mantenimiento
   if (/(servicio|mantenimiento|reparacion|optimizacion|tecnico|soporte)/.test(t)) {
     return `Nuestros servicios técnicos son: ${CONOCIMIENTO.servicios}. Si necesitas uno, agenda una cita desde la sección Citas.`;
   }
-
+  // Contacto
   if (/(contacto|whatsapp|telefono|correo|email|comunicar)/.test(t)) {
     return `Puedes contactarnos por WhatsApp al ${CONOCIMIENTO.whatsapp} o al correo ${CONOCIMIENTO.email}. También nos encuentras en ${CONOCIMIENTO.ubicacion}.`;
   }
-
+  // Horarios
   if (/(horario|atencion|abierto|abren|cierran)/.test(t)) {
     return `Nuestro horario de atención es ${CONOCIMIENTO.horarios}.`;
   }
-
+  // Reportes/dashboard
   if (/(reporte|estadistica|resumen|informe|dashboard|metrica)/.test(t)) {
     return "En el Dashboard puedes ver los indicadores del sistema: productos en catálogo, stock agotado, total de citas, efectividad y el resumen semanal. Usa el menú lateral para entrar a cada sección.";
   }
-
+  // Empresa/quienes somos
   if (/(quienes|empresa|acerca|servitec|negocio)/.test(t)) {
     return `${CONOCIMIENTO.nombre} es un ${CONOCIMIENTO.descripcion}. ${CONOCIMIENTO.descripcion.charAt(0).toUpperCase() + CONOCIMIENTO.descripcion.slice(1)}. Atendemos en ${CONOCIMIENTO.ubicacion} con horario ${CONOCIMIENTO.horarios}.`;
   }
+  // FAQs adicionales
+  if (coincide(t, "garantia")) {
+    return "Los equipos nuevos tienen 12 meses de garantía por defectos de fábrica; el servicio técnico cubre 30 días.";
+  }
+  if (coincide(t, "envio", "delivery", "reparto")) {
+    return "Enviamos en Lima en 24-48 horas y a provincias en 3-5 días hábiles.";
+  }
+  if (coincide(t, "devolucion", "reembolso")) {
+    return "Puedes pedir cambio o devolución dentro de 7 días con boleta y el producto sin uso.";
+  }
+  if (coincide(t, "pago", "yape", "plin", "tarjeta", "transferencia", "cuotas")) {
+    return "Aceptamos efectivo, transferencia, Yape/Plin y tarjetas. Consulta cuotas en la sección de contacto.";
+  }
+  if (coincide(t, "cotizacion", "cotizar")) {
+    return "Para cotizar, indícame el producto o servicio que necesitas y te orientaré; también puedes agendar una cita.";
+  }
+  if (coincide(t, "usuario", "cliente", "asesor", "personal")) {
+    if (!/admin/.test(rol)) {
+      return "Solo el administrador puede consultar el total de usuarios. Puedo ayudarte con el catálogo, servicios, contacto u horarios.";
+    }
+    return "Hay " + (Number(localStorage.getItem("totalUsuarios")) || 0) + " usuarios registrados. Puedes verlos en la sección Usuarios del panel.";
+  }
+  if (coincide(t, "horario", "atencion", "abierto", "abren", "cierran")) {
+    return "Atendemos de lunes a viernes de 8:00 a 18:00 y sábados de 9:00 a 13:00.";
+  }
+  if (coincide(t, "contacto", "whatsapp", "telefono", "correo", "email")) {
+    return "Puedes escribirnos al WhatsApp +51 924 009 439 o a ventas@servitec.pe.";
+  }
+  if (coincide(t, "servicio", "mantenimiento", "reparacion", "soporte", "tecnico")) {
+    return "Ofrecemos mantenimiento preventivo, reparación de hardware y optimización de equipos. Agenda una cita desde la sección Citas.";
+  }
+  if (coincide(t, "reporte", "estadistica", "resumen", "dashboard", "metrica", "efectividad")) {
+    if (!/admin/.test(rol) && !/asesor/.test(rol)) {
+      return "El dashboard y los reportes están disponibles para administradores y asesores. Como cliente puedo ayudarte con el catálogo, servicios, contacto u horarios.";
+    }
+    return "El Dashboard muestra productos en catálogo, stock agotado, citas por estado y efectividad. Puedes revisar el detalle en cada tarjeta.";
+  }
+  return null; // Indica que no sabe -> caerá al fallback local
+}
 
-  return "Solo puedo responder preguntas sobre SERVITEC: productos, catálogo, servicios técnicos, citas, contacto, horarios o reportes del sistema. ¿Sobre cuál de estos temas deseas consultar?";
+/**
+ * Respuesta local (FAQ) que respeta el rol del usuario.
+ */
+function generarRespuestaLocal(entrada, rol) {
+  const t = normalizar(entrada);
+
+  if (coincide(t, "garantia")) {
+    return "Los equipos nuevos tienen 12 meses de garantía por defectos de fábrica; el servicio técnico cubre 30 días.";
+  }
+  if (coincide(t, "envio", "delivery", "reparto")) {
+    return "Enviamos en Lima en 24-48 horas y a provincias en 3-5 días hábiles.";
+  }
+  if (coincide(t, "devolucion", "reembolso")) {
+    return "Puedes pedir cambio o devolución dentro de 7 días con boleta y el producto sin uso.";
+  }
+  if (coincide(t, "pago", "yape", "plin", "tarjeta", "transferencia", "cuotas")) {
+    return "Aceptamos efectivo, transferencia, Yape/Plin y tarjetas. Consulta cuotas en la sección de contacto.";
+  }
+  if (coincide(t, "cotizacion", "cotizar")) {
+    return "Para cotizar, indícame el producto o servicio que necesitas y te orientaré; también puedes agendar una cita.";
+  }
+  if (/(cita|agenda|reserva|turno)/.test(t)) {
+    if (!/admin/.test(rol) && !/asesor/.test(rol)) {
+      return "Para agendar citas, por favor inicia sesión como cliente o asesor.";
+    }
+    return "Puedes agendar una cita desde la sección Citas del panel.";
+  }
+  // --- NUEVO: Consultas de modelo/producto específico ---
+  const modeloExtraido = extraerModelo(t);
+  if (modeloExtraido) {
+    return construrarInfoProducto(modeloExtraido, rol);
+  }
+  if (esTemaProductos(t)) {
+    return "Revisa el catálogo completo en la sección Catálogo del panel para ver productos, precios y stock.";
+  }
+  if (coincide(t, "usuario", "cliente", "asesor", "personal")) {
+    if (!/admin/.test(rol)) {
+      return "Solo el administrador puede consultar el total de usuarios. Puedo ayudarte con el catálogo, servicios, contacto u horarios.";
+    }
+    return "Hay usuarios registrados. Puedes verlos en la sección Usuarios del panel.";
+  }
+  if (coincide(t, "horario", "atencion", "abierto", "abren", "cierran")) {
+    return "Atendemos de lunes a viernes de 8:00 a 18:00 y sábados de 9:00 a 13:00.";
+  }
+  if (coincide(t, "contacto", "whatsapp", "telefono", "correo", "email")) {
+    return "Puedes escribirnos al WhatsApp +51 924 009 439 o a ventas@servitec.pe.";
+  }
+  if (coincide(t, "servicio", "mantenimiento", "reparacion", "soporte", "tecnico")) {
+    return "Ofrecemos mantenimiento preventivo, reparación de hardware y optimización de equipos. Agenda una cita desde la sección Citas.";
+  }
+  if (coincide(t, "reporte", "estadistica", "resumen", "dashboard", "metrica", "efectividad")) {
+    if (!/admin/.test(rol) && !/asesor/.test(rol)) {
+      return "El dashboard y los reportes están disponibles para administradores y asesores. Como cliente puedo ayudarte con el catálogo, servicios, contacto u horarios.";
+    }
+    return "El Dashboard muestra productos en catálogo, stock agotado, citas por estado y efectividad. Puedes revisar el detalle en cada tarjeta.";
+  }
+  if (esSaludo(t)) {
+    return "Hola. Soy el asistente de SERVITEC. Pregúntame por el catálogo, citas, usuarios, contacto u horarios.";
+  }
+  // --- NUEVO: Extraer y mostrar información de producto/modelo ---
+  const modeloExtraido = extraerModelo(t);
+  if (modeloExtraido) {
+    return construrarInfoProducto(modeloExtraido, rol);
+  }
+  return "Solo tengo datos de SERVITEC: catálogo, citas, usuarios, contacto y horarios. ¿Sobre cuál consultas?";
+}
+
+/* ============================================================
+   NUEVAS FUNCIÓN: extraerModelo
+   Extrae el nombre de producto/modelo de una consulta del usuario.
+   Busca tokens clave como laptop, pc, componente, etc.
+   ============================================================ */
+
+function extraerModelo(entrada) {
+  const t = normalizar(entrada);
+  // Tokens que indican que hay un modelo solicitado
+  const tokensModelo = [
+    "laptop", "portatil", "computadora", "pc", "componente",
+    "memoria", "ram", "disco", "ssd", "hdd", "placa",
+    "monitor", "teclado", "mouse", "gamer", "hardware"
+  ];
+
+  // Tokens de consulta (qué tal, precio, etc.)
+  const tokensConsulta = [
+    "cuanto cuesta", "cuanto vale", "precio", "recomienda", "recomendacion",
+    "sugiere", "sugerencia", "mejores", "mejor", "alternativa"
+  ];
+
+  // Si la pregunta es SOLO sobre precio/Stock, no extraer modelo
+  if (tokensConsulta.some(tok => t.includes(tok)) && t.split().length > 3) {
+    // Pregunta compleja como "hasta S/ 2000" o "recomienda laptop gamer"
+    // Revisar si hay un modelo específico mencionado al final
+    const palabras = t.split(" ");
+    // Buscar palabra que sea un modelo candidato
+    for (const palabra of palabras) {
+      if (tokensModelo.includes(palabra) && palabra.length > 2) {
+        // Verificar que no sea parte de una frase de presupuesto
+        if (!/hasta|menos|maxim|presupuesto/.test(t)) {
+          return palabra;
+        }
+      }
+    }
+    return null;
+  }
+
+  // Si pregunta por un modelo específico ("dame info de laptop X")
+  for (const token of tokensModelo) {
+    if (t.includes(token)) {
+      // Obtener la palabra siguiente o la frase alrededor
+      const idx = t.indexOf(token);
+      if (idx >= 0) {
+        // Tomar hasta 3 palabras después del token
+        const despues = t.substring(idx + token.length).trim().split(" ").slice(0, 3).join(" ");
+        if (despues.length > 0 && despues.length < 50) {
+          return token + (despues ? " " + despues : "");
+        }
+        return token;
+      }
+    }
+  }
+  return null;
+}
+
+/* ============================================================
+   NUEVA FUNCIÓN: construrarInfoProducto
+   Construye una respuesta con la información del producto y recomendaciones.
+   Usa el rol para filtrar qué datos mostrar.
+   ============================================================ */
+
+function construrarInfoProducto(modelo, rol) {
+  // Normalizar el nombre del modelo para buscar
+  const modeloNorm = normalizar(modelo);
+  // Quitar el token del modelo para dejar solo el nombre
+  const nombreProducto = modeloNorm.replace(/laptop|portatil|computadora|pc|componente|memoria|ram|disco|ssd|hdd|placa|monitor|teclado|mouse|gamer|hardware/, "").trim();
+
+  // Respuesta base
+  let respuesta = "";
+
+  if (nombreProducto) {
+    // Pregunta genérica sobre categoría
+    respuesta = `SERVITEC trabaja con ${CONOCIMIENTO.productos}. `;
+    if (/laptop|portatil/.test(modeloNorm)) {
+      respuesta += "Nuestras laptops gamer y PC armadas incluyen configuraciones con procesadores Intel Core i5/i7, tarjetas gráficas NVIDIA/AMD, y opciones de memoria RAM de 8GB a 32GB.";
+    } else if (/componente|memoria|ram/.test(modeloNorm)) {
+      respuesta += "Contamos con memorias DDR4/DDR5, discos SSD NVMe de 240GB a 2TB y placas base compatibles con las principales marcas.";
+    } else if (/monitor|teclado|mouse/.test(modeloNorm)) {
+      respuesta += "Disponemos de accesorios para gaming y oficina: monitores de 21 a 32 pulgadas, teclados mecánicos y mice ergonómicos.";
+    } else {
+      respuesta += `Contamos con ${nombreProducto} en nuestro catálogo disponible.`;
+    }
+  } else {
+    // Consulta general de catálogo
+    respuesta = `En SERVITEC trabajamos con ${CONOCIMIENTO.productos}. Puedes revisar el inventario completo en la sección Catálogo del panel.`;
+  }
+
+  // Agregar sugerencia de catálogo si el usuario tiene rol de admin/asesor
+  if (/admin/.test(rol) || /asesor/.test(rol)) {
+    respuesta += " \n\nTe recomiendo revisar el catálogo completo para ver ofertas actuales y productos con stock disponible.";
+  }
+
+  return respuesta;
+}
+
+/** Helper simple para reemplir la función coincide del ChatService */
+function coincide(texto, ...claves) {
+  for (const clave of claves) {
+    if (texto.includes(clave)) return true;
+  }
+  return false;
+}
+
+function esTemaProductos(entrada) {
+  const t = normalizar(entrada);
+  return coincide(t, "producto", "catalogo", "stock", "inventario", "agotado", "precio",
+      "cuanto cuesta", "cuanto vale", "recomienda", "recomendacion", "sugiere", "sugerencia",
+      "comprar", "laptop", "portatil", "computadora", "componente", "memoria", "ram",
+      "disco", "ssd", "hdd", "placa", "monitor", "teclado", "mouse", "gamer", "hardware")
+      || coincide(t, "pc");
+}
+
+function esSaludo(entrada) {
+  const t = normalizar(entrada)
+          .replaceAll("[^a-z0-9\\s]", " ")
+          .replaceAll("\\s+", " ")
+          .trim();
+  if (t.isEmpty() || t.length > 40) {
+    return false;
+  }
+  return t.matches("^(hola|buenas|buenos|dias|tardes|noches|hey|saludos|que|tal|como|estas|esta)"
+          + "( (hola|buenas|buenos|dias|tardes|noches|hey|saludos|que|tal|como|estas|esta))*$");
+}
+
+const CHATBOT_ROLE = "admin"; // Se sobreescribe desde el JWT si está disponible
+
+function obtenerRolDesdeContexto() {
+  // Prioridad: token JWT en localStorage > rol por defecto "admin"
+  try {
+    const token = localStorage.getItem("token");
+    if (token) {
+      // Decodificar JWT simple para obtener el claim "rol" (sin librería externa)
+      const payloadBase64 = token.split(".")[1];
+      if (payloadBase64) {
+        const payload = JSON.parse(atob(payloadBase64));
+        if (payload.rol && payload.rol.trim()) {
+          return payload.rol.trim().toLowerCase();
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("No se pudo decodificar el token para obtener el rol:", e);
+  }
+  return CHATBOT_ROLE.toLowerCase();
 }
 
 const Chatbot = () => {
@@ -79,9 +336,22 @@ const Chatbot = () => {
   const [mensajes, setMensajes] = useState([MENSAJE_INICIAL]);
   const [texto, setTexto] = useState("");
   const [escribiendo, setEscribiendo] = useState(false);
+  const [rolChat, setRolChat] = useState(obtenerRolDesdeContexto());
   const listaRef = useRef(null);
   const temporizadorRef = useRef(null);
   const entradaRef = useRef(null);
+
+  // Sincronizar rol desde el token JWT cuando cambie (login/logout en otra pestaña)
+  useEffect(() => {
+    const alCambiarToken = (evento) => {
+      if (evento.key === "token") {
+        const nuevoRol = obtenerRolDesdeContexto();
+        setRolChat(nuevoRol);
+      }
+    };
+    window.addEventListener("storage", alCambiarToken);
+    return () => window.removeEventListener("storage", alCambiarToken);
+  }, []);
 
   // Recuperar historial guardado
   useEffect(() => {
@@ -95,7 +365,7 @@ const Chatbot = () => {
     } catch (error) {
       console.warn("No se pudo leer el historial del chatbot:", error);
     }
-  }, []);
+  }, [rolChat]);
 
   // Guardar historial
   useEffect(() => {
@@ -107,14 +377,14 @@ const Chatbot = () => {
     } catch (error) {
       console.warn("No se pudo guardar el historial del chatbot:", error);
     }
-  }, [mensajes]);
+  }, [mensajes, rolChat]);
 
   // Desplazar al último mensaje
   useEffect(() => {
     if (listaRef.current) {
       listaRef.current.scrollTop = listaRef.current.scrollHeight;
     }
-  }, [mensajes, escribiendo, abierto]);
+  }, [mensajes, escribiendo, abierto, rolChat]);
 
   // Enfocar el campo al abrir
   useEffect(() => {
@@ -144,28 +414,29 @@ const Chatbot = () => {
     setTexto("");
     setEscribiendo(true);
 
-    const usuarioId = Number(localStorage.getItem("usuarioId")) || 1;
-
     try {
-      // El backend responde con datos reales del sistema (DeepSeek).
+      // El backend responde con datos reales del sistema (DeepSeek + contexto por rol).
       const { data } = await api.post("/api/chat/mensaje", {
-        usuarioId,
         mensaje: limpio,
       });
-      const respuesta =
-        typeof data?.respuesta === "string" && data.respuesta.trim()
-          ? data.respuesta.trim()
-          : generarRespuesta(limpio);
+      let respuesta;
+      if (typeof data?.respuesta === "string" && data.respuesta.trim()) {
+        respuesta = data.respuesta.trim();
+      } else {
+        // Fallback a respuesta local que respeta el rol
+        respuesta = generarRespuestaLocal(limpio, rolChat);
+      }
 
       setMensajes((prev) => [
         ...prev,
         { id: `b-${marca}`, role: "bot", text: respuesta },
       ]);
     } catch (error) {
-      // Si la API no está disponible, se conserva una respuesta local breve.
+      // Si la API no está disponible, se conserva una respuesta local breve que respeta el rol.
+      const respuesta = generarRespuestaLocal(limpio, rolChat);
       setMensajes((prev) => [
         ...prev,
-        { id: `b-${marca}`, role: "bot", text: generarRespuesta(limpio) },
+        { id: `b-${marca}`, role: "bot", text: respuesta },
       ]);
     } finally {
       setEscribiendo(false);

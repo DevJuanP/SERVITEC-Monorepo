@@ -1,16 +1,49 @@
-# React + Vite
+# apps/admin — Panel de administración de SERVITEC
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Panel interno de SERVITEC construido con **React 19.2**, **Vite 8.3**, `react-router-dom` 7 y
+`axios`. Consume la misma API que el front público.
 
-Currently, two official plugins are available:
+## Estado
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Implementado. Incluye login con guardas por rol, dashboard admin/asesor, catálogo (CRUD y stock),
+agenda de citas (filtros, nueva cita, aprobar, concluir, cancelar), usuarios (listado, búsqueda y
+alta de asesores) y chatbot del panel.
 
-## React Compiler
+## Ejecución
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```powershell
+cd apps/admin
+copy .env.example .env   # si aún no existe
+npm install
+npm run dev              # http://localhost:5174
+```
 
-## Expanding the Oxlint configuration
+| Variable | Uso |
+|---|---|
+| `VITE_PORT` | Puerto del dev server (por defecto `5174`). |
+| `VITE_API_URL` | URL de la API (`http://localhost:8080`). |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Build: `npm run build`. Lint: `npm run lint` (oxlint).
+
+## Rutas
+
+| Ruta | Pantalla |
+|---|---|
+| `/login` | Login con guardas por rol. |
+| `/` | Dashboard admin/asesor. |
+| `/catalogo` | Catálogo, stock y CRUD. |
+| `/citas` | Agenda, filtros y acciones sobre citas. |
+| `/citas/nueva` | Alta de cita con `FranjaPicker`. |
+| `/usuarios` | Listado, búsqueda y alta de asesores. |
+
+## Chatbot del panel
+
+`src/components/Chatbot.jsx` intenta `POST /api/chat/mensaje`; si la API no responde, usa un
+respaldo local con conocimiento fijo del negocio. Su historial visible se guarda en
+`localStorage` (`servitec_chatbot_historial`). Detalle en
+`../../Documnetacion/CHATBOT-DEEPSEEK.md`.
+
+## Despliegue
+
+Se publica como Static Site en Render (`render.yaml`) con rewrite `/*` → `/index.html`. La URL de
+la API se inyecta en build con `VITE_API_URL`; tras cambiarla hay que redeployar.

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "openapi": {
+      "command": "npx",
+      "args": ["-y", "mcp-openapi-server"],
+      "env": {
+        "OPENAPI_SPEC_URL": "http://localhost:8080/v3/api-docs"
+      }
+    }
+  }
+}

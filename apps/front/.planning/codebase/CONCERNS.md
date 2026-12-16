@@ -1,5 +1,10 @@
 # Concerns
 
+> **Instantánea histórica (sep 2026).** Varios hallazgos de este documento ya se corrigieron
+> (panel admin separado en `apps/admin`, `/admin` retirado del front, URLs por `VITE_*`, chatbot
+> con DeepSeek). Se conserva como registro del análisis original; ver `apps/front/README.md` y
+> `Documnetacion/CHATBOT-DEEPSEEK.md`.
+
 > Scope: `SERVITEC-Front` (React 19 + Vite, `pf-edw-servitec`). Findings are from direct file inspection (Sep 2026). Items marked `[heuristic]` are version-compat risks inferred from declared versions, not observed crashes.
 
 ## Tech Debt

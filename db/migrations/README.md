@@ -21,6 +21,11 @@ apuntando a este directorio (`spring.flyway.locations=filesystem:../../db/migrat
 | `R__03_seed_catalogo.sql` | Repetible | 3 categorías, 12 subcategorías, 60 productos + 300 características, 2 tipos de cita |
 | `R__04_seed_citas.sql` | Repetible | Citas demo en los cuatro estados + notificación de ejemplo |
 
+> **Tabla del chat:** `chat_messages` (usada por `ChatMessage`/`ChatService`) **no** está en
+> estas migraciones. La crea Hibernate al arrancar por `spring.jpa.hibernate.ddl-auto: update`.
+> Para entornos con `validate` (pruebas) o producción conviene añadir una migración `V5` que cree
+> la tabla y el índice `idx_chat_messages_usuario (usuario_id, creado_en)`.
+
 ## Convención
 
 | Tipo | Patrón | Ejemplo |

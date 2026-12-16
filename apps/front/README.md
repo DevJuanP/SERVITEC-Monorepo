@@ -1,12 +1,61 @@
-# React + Vite
+# apps/front — Front público de SERVITEC
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicación web pública de SERVITEC (catálogo, servicios, citas, delivery, locales, contacto y
+chatbot), construida con **React 19.1**, **Vite 7.1**, `react-router-dom` 7 y `axios`.
 
-Currently, two official plugins are available:
+## Estado
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Implementado. Incluye citas por franjas (B16), calendario semanal, notificaciones, login/registro,
+catálogo por categoría y el asistente flotante conectado a la API.
 
-## Expanding the ESLint configuration
+## Ejecución
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```powershell
+cd apps/front
+copy .env.example .env   # si aún no existe
+npm install
+npm run dev              # http://localhost:5173
+```
+
+Variables relevantes (se incrustan en el build de Vite):
+
+| Variable | Uso |
+|---|---|
+| `VITE_PORT` | Puerto del dev server (por defecto `5173`). |
+| `VITE_API_URL` | URL de la API (`http://localhost:8080`). |
+| `VITE_ADMIN_URL` | URL del panel admin (`http://localhost:5174`). |
+
+Build de producción:
+
+```powershell
+npm run build
+```
+
+## Rutas principales
+
+`/` (Home), `/delivery`, `/locales`, `/negocio`, `/pago`, `/servicios`, `/productos`,
+`/productos/:categoria`, `/productos/detalle/:id`, `/citas`, `/login`, `/register`, `/mapsite`,
+`/users`.
+
+## Estructura
+
+```
+src/
+├─ componentes/   Header, footer, productos, bot (chatBot.jsx)
+├─ components/    UI y layout reutilizable
+├─ design-system/ Estilos y tokens
+├─ pages/         Home, productos, citas, delivery, locales, pago, login, usuarios…
+├─ servicios/     Cliente axios con interceptor JWT
+└─ main.jsx       Router
+```
+
+## Chatbot
+
+`src/componentes/bot/chatBot.jsx` usa `POST /api/chat/mensaje` y carga/borra el historial con
+`GET`/`DELETE /api/chat/historial`. Muestra las recomendaciones como tarjetas y avisa si no hay
+sesión. Detalle en `../../Documnetacion/CHATBOT-DEEPSEEK.md`.
+
+## Despliegue
+
+El blueprint `render.yaml` publica este front como Static Site con rewrite `/*` → `/index.html`
+para que React Router funcione al recargar. Tras cambiar `VITE_*` hay que redeployar.
