@@ -14,9 +14,9 @@ https://developer.ibm.com/tutorials/mcp-watsonx/
 | Uso típico | Chatbot de atención en la web (ej. el de SERVITEC) | Herramientas IA para agentes de código / apps |
 | Entregable | `deploymentId`/`clientId` en `chatBot.jsx` | Este servidor MCP + registro en el cliente MCP |
 
-El chat web de SERVITEC pasó por **Gemini** y hoy usa **DeepSeek** en `apps/api`
-(`ChatService`); ninguno de los dos es Watson Assistant. Lo implementado aquí es el
-tutorial MCP-watsonx pedido y **no** forma parte del chatbot.
+El chat web de SERVITEC usa **DeepSeek** en `apps/api` (`ChatService`), que no es
+Watson Assistant. Lo implementado aquí es el tutorial MCP-watsonx pedido y **no**
+forma parte del chatbot.
 
 ## Tools y resources expuestos
 

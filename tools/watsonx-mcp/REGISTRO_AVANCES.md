@@ -19,7 +19,7 @@
 - Registrado el server `ibm-watsonx` (local, `protocol: legacy`) en `SERVITEC-Monorepo/opencode.jsonc`.
 
 ### Por qué
-La rúbrica pide emplear la herramienta Watson de IBM; el usuario entregó el tutorial MCP-watsonx de IBM Developer. Este entregable cubre watsonx.ai vía MCP. El chatbot web de SERVITEC sigue con Gemini (frente Watson Assistant, trabajo separado si la rúbrica lo exige literal).
+La rúbrica pide emplear la herramienta Watson de IBM; el usuario entregó el tutorial MCP-watsonx de IBM Developer. Este entregable cubre watsonx.ai vía MCP. El chatbot web de SERVITEC usa DeepSeek en `apps/api` (frente Watson Assistant, trabajo separado si la rúbrica lo exige literal).
 
 ### Archivos modificados
 - `tools/watsonx-mcp/ibm_watsonx_mcp_server.py` — servidor MCP (nuevo)
@@ -29,7 +29,7 @@ La rúbrica pide emplear la herramienta Watson de IBM; el usuario entregó el tu
 
 ### Verificación
 - `test_server.py` OK (exit 0): conecta por stdio, lista 3 resources + 4 tools, lee `ibm://config/server-info` (`sdk_instalado: false`, `credenciales_configuradas: false`).
-- `opencode mcp list` → `ibm-watsonx connected` (junto a gemini-docs, playwright, shadcn).
+- `opencode mcp list` → `ibm-watsonx connected` (junto a playwright y shadcn).
 
 ### Próximos pasos
 - Crear cuenta IBM Cloud (trial watsonx.ai), API key y Project ID; copiar `.env.example` a `.env` y completar.

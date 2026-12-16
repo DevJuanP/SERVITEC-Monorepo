@@ -10,4 +10,3 @@ target
 .env
 .env.*
 !.env.example
-resumen-final-gemini.txt
